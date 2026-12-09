@@ -1,58 +1,71 @@
-# 4AM — Sports Facility Booking System
+# 4Sport — UTMKL Sports Facility Booking System
 
-A sports facility booking system developed as a university project to help
-students discover sports facilities, check availability, and manage bookings.
+4Sport is a centralised website for the UTMKL community (theme: **Health & Lifestyle**). It lets students and staff discover sports facilities (football, badminton, tennis, futsal, basketball, volleyball), see live slot availability, book or cancel slots without double-booking, and register for sporting events.
 
-## Project Information
+| | |
+|---|---|
+| **Course** | SCSE2243-16 Application Development Project I (ADP1) |
+| **Lecturer** | Dr. Halinawati Bt Hirol |
+| **Group** | 5AM Group |
+| **University** | Universiti Teknologi Malaysia Kuala Lumpur (UTMKL), MJIIT |
+| **Current sprint** | Sprint 1: setup, F1 Login & Roles, F2 Facility Directory |
+| **Status (9 Dec 2026)** | Requirements and design complete; Sprint 1 implementation starting. See the [Sprint 1 Report](docs/Sprint1_Report_4Sport.md#34-current-progress-status-of-actual-repo-items-audit-9-dec-2026). |
 
-- **Course:** SCSE2243 — Application Development Project I (ADP1)
-- **Section:** 16
-- **Group:** A
-- **University:** Universiti Teknologi Malaysia (UTM)
-- **Faculty:** MJIIT
+---
 
-## Team Members
+## GitHub Index Table
 
-| Name | Student ID | Role |
+| No. | Item | Location | Description | Owner | Status |
+|---|---|---|---|---|---|
+| 1 | Project overview | [`README.md`](README.md) | Project summary, team, index table | Ahmed Said | Done |
+| 2 | Sprint 1 Progress Report | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) | F1/F2 requirements, architecture, ERD, test cases, contribution matrix | Mohamed Salaheldin | Review |
+| 3 | Jira Sprint 1 task sheet | [`docs/Jira_Sprint1_4Sport.md`](docs/Jira_Sprint1_4Sport.md) · [`docs/Jira_Sprint1_4Sport.csv`](docs/Jira_Sprint1_4Sport.csv) | Sprint 1 backlog mirrored from Jira project `FB` | Ahmed Said | Review |
+| 4 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute screen-share flow and Q&A | Ahmed Said | Review |
+| 5 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | Task tracking for Sprints 1–3 (FB-13 to FB-40) | Ahmed Said | In Progress |
+| 6 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
+| 7 | Project proposal report | *not yet in repo* (submitted Nov 2026) | Proposal sections 1–12 and appendices; add to `docs/` | Ahmed Said | To Do |
+| 8 | Figma wireframes | *link to be added* | Login, Directory and Booking screens (FB-27) | Abdelrahman Abdelkerim | To Do |
+| 9 | Frontend (React.js) | `frontend/` *(not yet created)* | Login, role-aware navigation, Facility Directory (FB-28, FB-29) | Abdelrahman Abdelkerim | To Do |
+| 10 | Backend (Node.js + Express.js) | `backend/` *(not yet created)* | REST API: `/api/auth/*`, `/api/facilities/*` (FB-24 to FB-26) | Alrashadi Mohammed | To Do |
+| 11 | Database (Supabase PostgreSQL) | `database/` *(not yet created)* | Migrations, seed for 6 sports, RLS policies (FB-21 to FB-23) | Adnan Ghadhban | To Do |
+| 12 | Deployment (Cloudflare) | *staging URL to be added* | Hosting and staging environment (FB-23) | Adnan Ghadhban | To Do |
+| 13 | Test cases & bug log | [Report §4](docs/Sprint1_Report_4Sport.md#4-sprint-1-verification--test-cases) | TC-01 to TC-08 for F1 and F2 (FB-32) | Mohamed Salaheldin | Review |
+
+> Rows marked *not yet created* are the agreed folder layout. Each owner creates the folder in their first feature-branch pull request and updates this table.
+
+---
+
+## Team Members & Responsibilities
+
+| Name | Matric No. | Role | Module (individual grading) | Sprint 1 Jira tasks |
+|---|---|---|---|---|
+| Ahmed Said | A24MJ3026 | Project Manager & Scrum Master | Jira board, backlog, repo integration, presentation lead | FB-18, FB-19, FB-20 |
+| Abdelrahman Abdelkerim | A24MJ3025 | Frontend Lead (UI/UX) | Figma wireframes, React Login & Facility Directory | FB-27, FB-28, FB-29 |
+| Alrashadi Mohammed | A24MJ4015 | Backend Lead | Node.js/Express REST API, Auth & Facility endpoints | FB-24, FB-25, FB-26 |
+| Adnan Ghadhban | A24MJ4019 | Database & Deployment Lead | Supabase schema, RLS/access rules, Cloudflare | FB-21, FB-22, FB-23 |
+| Mohamed Salaheldin | A24MJ4013 | QA & Documentation Lead | Sprint reports, test cases, bug tracking | FB-30, FB-31, FB-32 |
+
+---
+
+## Sprint Plan
+
+| Sprint | Scope | Status |
 |---|---|---|
-| Mohammed Alrashadi | A24MJ4015 | UI/UX Designer & Requirements Analyst |
-| Ahmed Said | A24MJ3026 | Frontend Developer |
-| Abdelrahman Abdelkerim | A24MJ3025 | Backend Developer |
-| Adnan Ghad hban | A24MJ4019 | Database Administrator |
-| Mohamed Salaheldin | A24MJ4013 | DevOps Engineer |
+| Sprint 1 | Project & DB setup, **F1** Login & Roles (Student/Staff/Admin), **F2** Facility Directory (6 sports) | In progress |
+| Sprint 2 | **F3** Live Availability Calendar, **F4** Booking & Cancellation with conflict check | Planned |
+| Sprint 3 | **F6** Events, **F7** Admin Dashboard, **F5** Notifications, UAT | Planned |
 
-## Project Objectives
+## Tech Stack
 
-- Investigate the current sports facility booking process.
-- Identify user needs and potential problems.
-- Design a user-friendly booking system.
-- Develop a functional application prototype.
-- Apply Agile principles throughout development.
+React.js · Node.js + Express.js · Supabase (PostgreSQL + Auth) · Cloudflare · Figma · GitHub · Jira
 
-## Development Methodology
+## Contribution Rules
 
-The team follows an Agile approach with three planned Sprints.
-
-Each iteration involves planning, design, development, testing, and review.
-
-**Project Management:** Trello  
-**Version Control:** Git & GitHub
-
-## Main Features
-
-The following features are proposed and will be refined after requirements analysis:
-
-- User authentication
-- Sports facility listing
-- Facility availability checking
-- Booking management
-- Booking cancellation
-- Administrative management
-
-## Project Status
-
-🚧 Currently in the planning and requirements analysis stage.
+- Branch from `main` as `feature/<module>-<short-name>` (e.g. `feature/backend-auth`).
+- Put the Jira key in every commit message, e.g. `FB-25: add POST /api/auth/login`.
+- Open a pull request; another member reviews before merge.
+- Commit under your own GitHub account. Individual grading uses this history.
 
 ## License
 
-This project is developed for academic purposes as part of SCSE2243.
+Developed for academic purposes as part of SCSE2243, UTM.
