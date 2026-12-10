@@ -1,0 +1,27 @@
+{
+  "name": "4sport-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "4Sport REST API (Node.js + Express.js + Supabase) for Sprint 1: F1 Login & Roles, F2 Facility Directory",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js",
+    "dev:mock": "node --watch src/mock-server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
