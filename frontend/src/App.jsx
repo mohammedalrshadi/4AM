@@ -1,0 +1,28 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { NavBar } from './components/NavBar.jsx';
+import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { RegisterPage } from './pages/RegisterPage.jsx';
+import { DirectoryPage } from './pages/DirectoryPage.jsx';
+import { FacilityDetailPage } from './pages/FacilityDetailPage.jsx';
+import { AdminPage } from './pages/AdminPage.jsx';
+import { NotFoundPage } from './pages/NotFoundPage.jsx';
+
+export default function App() {
+  return (
+    <>
+      <NavBar />
+      <main className="container">
+        <Routes>
+          <Route path="/" element={<Navigate to="/facilities" replace />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/facilities" element={<ProtectedRoute><DirectoryPage /></ProtectedRoute>} />
+          <Route path="/facilities/:id" element={<ProtectedRoute><FacilityDetailPage /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
