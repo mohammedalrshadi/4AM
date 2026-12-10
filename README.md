@@ -25,13 +25,13 @@
 | 6 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
 | 7 | Project proposal report | *not yet in repo* (submitted Nov 2026) | Proposal sections 1–12 and appendices; add to `docs/` | Ahmed Said | To Do |
 | 8 | Figma wireframes | *link to be added* | Login, Directory and Booking screens (FB-27) | Abdelrahman Abdelkerim | To Do |
-| 9 | Frontend (React.js) | `frontend/` *(not yet created)* | Login, role-aware navigation, Facility Directory (FB-28, FB-29) | Abdelrahman Abdelkerim | To Do |
-| 10 | Backend (Node.js + Express.js) | `backend/` *(not yet created)* | REST API: `/api/auth/*`, `/api/facilities/*` (FB-24 to FB-26) | Alrashadi Mohammed | To Do |
-| 11 | Database (Supabase PostgreSQL) | `database/` *(not yet created)* | Migrations, seed for 6 sports, RLS policies (FB-21 to FB-23) | Adnan Ghadhban | To Do |
+| 9 | Frontend (React.js) | [`frontend/`](frontend/) | Login, Register, role-aware navigation, Facility Directory and detail (FB-28, FB-29) | Abdelrahman Abdelkerim | Review |
+| 10 | Backend (Node.js + Express.js) | [`backend/`](backend/) | REST API: `/api/auth/*`, `/api/facilities/*`, `/api/admin/status`; 13 tests (FB-24 to FB-26) | Alrashadi Mohammed | Review |
+| 11 | Database (Supabase PostgreSQL) | [`database/`](database/) | Migration, RLS policies, 6-sport seed (FB-21 to FB-23) | Adnan Ghadhban | Review |
 | 12 | Deployment (Cloudflare) | *staging URL to be added* | Hosting and staging environment (FB-23) | Adnan Ghadhban | To Do |
 | 13 | Test cases & bug log | [Report §3.5](docs/Sprint1_Report_4Sport.md#35-software-testing) | TC-01 to TC-08 for F1 and F2 (FB-32) | Mohamed Salaheldin | Review |
 
-> Rows marked *not yet created* are the agreed folder layout. Each owner creates the folder in their first feature-branch pull request and updates this table.
+> **Review** means the code is on branch `feature/sprint1-f1-f2` and still needs its owner's review, a Supabase project and staging tests before it moves to Done.
 
 ---
 
@@ -54,6 +54,12 @@
 | Sprint 1 | Project & DB setup, **F1** Login & Roles (Student/Staff/Admin), **F2** Facility Directory (6 sports) | In progress |
 | Sprint 2 | **F3** Live Availability Calendar, **F4** Booking & Cancellation with conflict check | Planned |
 | Sprint 3 | **F6** Events, **F7** Admin Dashboard, **F5** Notifications, UAT | Planned |
+
+## Run Locally
+
+1. Set up Supabase: [`database/README.md`](database/README.md)
+2. Start the API: [`backend/README.md`](backend/README.md) (or `npm run dev:mock` for sample data)
+3. Start the app: [`frontend/README.md`](frontend/README.md)
 
 ## Tech Stack
 
