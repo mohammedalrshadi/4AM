@@ -9,7 +9,7 @@
 | **Group** | 5AM Group |
 | **University** | Universiti Teknologi Malaysia Kuala Lumpur (UTMKL), MJIIT |
 | **Current sprint** | Sprint 1: setup, F1 Login & Roles, F2 Facility Directory |
-| **Status (9 Dec 2026)** | Requirements and design complete; Sprint 1 implementation starting. See the [Sprint 1 Report](docs/Sprint1_Report_4Sport.md#34-current-progress-status-of-actual-repo-items-audit-9-dec-2026). |
+| **Status (9 Dec 2026)** | Requirements and design complete; Sprint 1 implementation starting. See the [Sprint 1 Report](docs/Sprint1_Report_4Sport.md#41-sprint-task-board-jira-snapshot-10-dec-2026). |
 
 ---
 
@@ -18,7 +18,7 @@
 | No. | Item | Location | Description | Owner | Status |
 |---|---|---|---|---|---|
 | 1 | Project overview | [`README.md`](README.md) | Project summary, team, index table | Ahmed Said | Done |
-| 2 | Sprint 1 Progress Report | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) | F1/F2 requirements, architecture, ERD, test cases, contribution matrix | Mohamed Salaheldin | Review |
+| 2 | Sprint 1 Progress Report | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) | 7 chapters: planning, backlog, implementation, progress, review, retrospective, Sprint 2 prep | Mohamed Salaheldin | Review |
 | 3 | Jira Sprint 1 task sheet | [`docs/Jira_Sprint1_4Sport.md`](docs/Jira_Sprint1_4Sport.md) · [`docs/Jira_Sprint1_4Sport.csv`](docs/Jira_Sprint1_4Sport.csv) | Sprint 1 backlog mirrored from Jira project `FB` | Ahmed Said | Review |
 | 4 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute screen-share flow and Q&A | Ahmed Said | Review |
 | 5 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | Task tracking for Sprints 1–3 (FB-13 to FB-40) | Ahmed Said | In Progress |
@@ -29,7 +29,7 @@
 | 10 | Backend (Node.js + Express.js) | `backend/` *(not yet created)* | REST API: `/api/auth/*`, `/api/facilities/*` (FB-24 to FB-26) | Alrashadi Mohammed | To Do |
 | 11 | Database (Supabase PostgreSQL) | `database/` *(not yet created)* | Migrations, seed for 6 sports, RLS policies (FB-21 to FB-23) | Adnan Ghadhban | To Do |
 | 12 | Deployment (Cloudflare) | *staging URL to be added* | Hosting and staging environment (FB-23) | Adnan Ghadhban | To Do |
-| 13 | Test cases & bug log | [Report §4](docs/Sprint1_Report_4Sport.md#4-sprint-1-verification--test-cases) | TC-01 to TC-08 for F1 and F2 (FB-32) | Mohamed Salaheldin | Review |
+| 13 | Test cases & bug log | [Report §3.5](docs/Sprint1_Report_4Sport.md#35-software-testing) | TC-01 to TC-08 for F1 and F2 (FB-32) | Mohamed Salaheldin | Review |
 
 > Rows marked *not yet created* are the agreed folder layout. Each owner creates the folder in their first feature-branch pull request and updates this table.
 

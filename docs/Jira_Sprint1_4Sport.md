@@ -12,7 +12,7 @@ Synced with the board and checked against the GitHub repo on **9 Dec 2026**. The
 | FB-13 | Project Governance, Documentation & QA | — | Ahmed Said | — | **In Progress** | Epic-level item; children FB-18 and FB-19 in progress, FB-30 done |
 | FB-14 | F1: User Login & Role-Based Access Control | — | — | — | **To Do** | No F1 code in repo yet |
 | FB-15 | F2: Sports Facility Directory | — | — | — | **To Do** | No F2 code in repo yet |
-| FB-18 | Initialize GitHub repository structure, branch rules, and Index Table | FB-13 | Ahmed Said | 3 | **In Progress** | README.md updated in PR; folders pending |
+| FB-18 | Initialize GitHub repository structure, branch rules, and Index Table | FB-13 | Ahmed Said | 3 | **In Progress** | README.md Index Table on branch docs/sprint1-report; folders pending |
 | FB-19 | Configure Jira Scrum project, Sprint 1 board, and module ownership | FB-13 | Ahmed Said | 2 | **In Progress** | Issues exist on board |
 | FB-20 | Coordinate Sprint 1 code integration and Progress 1 demo flow | FB-13 | Ahmed Said | 3 | **To Do** | No code PRs yet |
 | FB-21 | Design PostgreSQL database schema and ERD for 4Sport core entities | FB-15 | Adnan Ghadhban | 5 | **To Do** | No SQL/migrations in repo |
