@@ -1,0 +1,134 @@
+# 4Sport end-to-end browser test (Playwright, Chromium).
+# Start the API with sample data (cd backend && npm run dev:mock) and the app (cd frontend && npm run dev),
+# then: pip install playwright && playwright install chromium && python3 tests/e2e/run_e2e.py
+# Saves the screenshots used in the reports to docs/screenshots/.
+import sys, datetime
+from playwright.sync_api import sync_playwright, expect
+import os
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+S1 = os.path.join(ROOT, "docs", "screenshots", "sprint1")
+S2 = os.path.join(ROOT, "docs", "screenshots", "sprint2")
+B = os.environ.get("APP_URL", "http://localhost:5173")
+FUTSAL = "22222222-0000-4000-8000-000000000002"
+FIELD = "22222222-0000-4000-8000-000000000001"
+kl = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(hours=8)
+tomorrow = (kl + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+results = []
+def check(cond, label):
+    results.append((bool(cond), label)); print(("ok  " if cond else "FAIL") + " - " + label)
+
+def login(pg, email):
+    pg.goto(B + "/login")
+    pg.fill("#field-email", email); pg.fill("#field-password", "Password123")
+    pg.click("button[type=submit]"); pg.wait_for_selector(".facility-card")
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width": 1280, "height": 820}, timezone_id="UTC", locale="en-GB")
+    pg = ctx.new_page()
+    # ---- Sprint 1 ----
+    pg.goto(B + "/facilities"); pg.wait_for_url("**/login")
+    check(pg.url.endswith("/login"), "redirect to login when signed out")
+    pg.click("button[type=submit]")
+    check(pg.locator(".field-error").count() == 2, "TC03 empty login form errors")
+    pg.screenshot(path=f"{S1}/01-login-validation.png")
+    pg.fill("#field-email", "student@graduate.utm.my"); pg.fill("#field-password", "wrong-pass"); pg.click("button[type=submit]")
+    pg.wait_for_selector(".form-error")
+    check("incorrect" in pg.inner_text(".form-error"), "TC02 generic wrong-password message")
+
+    pg.goto(B + "/register")
+    pg.fill("#field-fullName", "Test User"); pg.fill("#field-email", "test@gmail.com")
+    pg.fill("#field-password", "Password123"); pg.fill("#field-confirmPassword", "Password123")
+    pg.click("button[type=submit]")
+    check("UTM email" in pg.inner_text(".panel"), "FR1.1 non-UTM email rejected on the form")
+    pg.screenshot(path=f"{S1}/02-register-utm-only.png")
+    pg.fill("#field-email", "aisyah@graduate.utm.my"); pg.fill("#field-matricNo", "A24MJ3099")
+    pg.check("input[name=acceptPrivacy]"); pg.click("button[type=submit]")
+    pg.wait_for_selector(".facility-card")
+    check(pg.inner_text(".role-badge") == "Student", "FR1.3 new @graduate.utm.my account is a Student")
+    pg.click("text=Sign out"); pg.wait_for_url("**/login")
+
+    login(pg, "student@graduate.utm.my")
+    check(pg.locator(".facility-card").count() == 8, "F2 directory lists 8 facilities")
+    check(pg.locator("nav >> text=Admin").count() == 0, "US04 no Admin link for students")
+    pg.screenshot(path=f"{S1}/03-directory.png")
+    pg.select_option("select >> nth=0", "kolej_siswa_jaya"); pg.wait_for_timeout(500)
+    check(pg.locator(".facility-card").count() == 4, "FR2.2 site filter: 4 KSJ facilities")
+    check(pg.locator(".evidence-tag.warn").count() == 1, "Unconfirmed badminton court flagged")
+    pg.screenshot(path=f"{S1}/04-directory-ksj-filter.png")
+    pg.click("text=KSJ Badminton Court"); pg.wait_for_selector("table.hours")
+    pg.screenshot(path=f"{S1}/05-facility-unconfirmed.png", full_page=True)
+    pg.click(".lang-switch >> text=BM"); pg.wait_for_timeout(300)
+    check("Peraturan tempahan" in pg.inner_text("main"), "NFR-U3 Bahasa Melayu switch")
+    pg.goto(B + f"/facilities/{FUTSAL}"); pg.wait_for_selector("table.hours")
+    pg.screenshot(path=f"{S1}/06-facility-detail-bm.png", full_page=True)
+    pg.click(".lang-switch >> text=EN")
+    pg.goto(B + "/admin"); pg.wait_for_selector("h1")
+    check(pg.inner_text("h1") == "Not allowed", "US04 student blocked from admin page")
+    pg.goto(B + "/privacy"); pg.wait_for_selector("h1")
+    pg.screenshot(path=f"{S1}/07-privacy-notice.png", full_page=True)
+
+    # ---- Sprint 2 ----
+    pg.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pg.wait_for_selector(".slot")
+    check(pg.locator(".slot").count() >= 11, "F3 calendar shows slots for the day")
+    check(pg.locator(".slot.slot-booked").count() == 3, "F3 others' bookings shown as Booked (09:00, 18:00, 19:00)")
+    pg.locator(".slot.slot-available").nth(1).click(); pg.locator(".slot.slot-available").nth(1).click()
+    check(pg.locator(".slot.slot-selected").count() == 2, "Select two consecutive slots")
+    pg.screenshot(path=f"{S2}/01-calendar-select.png", full_page=True)
+
+    # Second user opens the same day; first user books; second sees it (live/poll) and conflicts.
+    ctx2 = b.new_context(viewport={"width": 1280, "height": 820}, timezone_id="UTC")
+    pg2 = ctx2.new_page(); login(pg2, "ali@graduate.utm.my")
+    pg2.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pg2.wait_for_selector(".slot")
+    first_sel = pg.locator(".slot.slot-selected .slot-time").first.inner_text()
+    pg2.locator(f".slot:has-text('{first_sel}')").click()
+    pg.click("text=Confirm booking"); pg.wait_for_selector(".success")
+    ref = pg.inner_text(".success")
+    check("4S-" in ref, "FR4.7 booking confirmed with reference")
+    pg.screenshot(path=f"{S2}/02-booking-confirmed.png", full_page=True)
+    pg2.click("text=Confirm booking"); pg2.wait_for_selector(".form-error")
+    check("just booked" in pg2.inner_text(".form-error"), "FR4.1 second user gets 'slot taken' (409)")
+    pg2.screenshot(path=f"{S2}/03-conflict-409.png", full_page=True)
+    check(pg2.locator(f".slot-booked:has-text('{first_sel}')").count() == 1, "FR3.2 conflicting slot now shows Booked for the other user")
+
+    pg.goto(B + "/my-bookings"); pg.wait_for_selector(".booking-card")
+    check(pg.locator(".booking-list").first.locator(".booking-card").count() == 1, "FR4.7 booking listed under Upcoming")
+    pg.click("text=Cancel booking"); pg.wait_for_selector(".confirm-box")
+    pg.screenshot(path=f"{S2}/04-my-bookings-cancel.png", full_page=True)
+    pg.click("text=Yes, cancel"); pg.wait_for_timeout(500)
+    check("Cancelled" in pg.inner_text(".booking-list.past"), "FR4.5 booking cancelled and moved to Past")
+    pg.screenshot(path=f"{S2}/05-my-bookings-after-cancel.png", full_page=True)
+
+    # Admin haze closure
+    ctx3 = b.new_context(viewport={"width": 1280, "height": 820}, timezone_id="UTC")
+    pa = ctx3.new_page(); login(pa, "admin@utm.my")
+    pa.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pa.wait_for_selector(".slot")
+    check("Ali Hassan" in pa.inner_text(".slot-grid"), "FR3.5 admin sees who holds a slot")
+    pa.screenshot(path=f"{S2}/06-admin-calendar-holders.png", full_page=True)
+    pa.goto(B + "/admin"); pa.wait_for_selector("form")
+    pa.fill("input[name=start]", f"{tomorrow}T08:00"); pa.fill("input[name=end]", f"{tomorrow}T22:00")
+    pa.fill("input[name=note]", "API above 100 – Pekeliling Pentadbiran Bil. 54/2026")
+    pa.click("button:has-text('Close facilities')"); pa.wait_for_selector(".success")
+    check("cancelled" in pa.inner_text(".success"), "Haze closure saved and bookings cancelled")
+    pa.screenshot(path=f"{S2}/07-admin-haze-closure.png", full_page=True)
+    pg.goto(B + f"/facilities/{FIELD}/book?date={tomorrow}"); pg.wait_for_selector(".slot")
+    check(pg.locator(".slot.slot-closed").count() >= 10, "F3 outdoor field slots show Closed · Haze")
+    pg.screenshot(path=f"{S2}/08-calendar-closed-haze.png", full_page=True)
+    pg2.goto(B + "/my-bookings"); pg2.wait_for_selector("h1")
+    check("Cancelled by the sports office" in pg2.inner_text("main"), "Affected user sees the closure reason")
+    pg2.click(".lang-switch >> text=BM"); pg2.wait_for_timeout(300)
+    pg2.screenshot(path=f"{S2}/09-my-bookings-closure-bm.png", full_page=True)
+    pa.click("text=Lift closure"); pa.wait_for_timeout(500)
+
+    # Mobile view
+    m = b.new_context(viewport={"width": 360, "height": 780}, device_scale_factor=2, timezone_id="UTC")
+    pm = m.new_page(); login(pm, "staff@utm.my")
+    pm.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pm.wait_for_selector(".slot")
+    sw = pm.evaluate("document.documentElement.scrollWidth")
+    check(sw <= 360, f"NFR-U4 no horizontal scroll at 360px (scrollWidth={sw})")
+    pm.screenshot(path=f"{S2}/10-mobile-calendar.png")
+    b.close()
+
+failed = [l for ok, l in results if not ok]
+print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+sys.exit(1 if failed else 0)
