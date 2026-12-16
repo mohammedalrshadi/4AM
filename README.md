@@ -1,6 +1,6 @@
-# 4Sport — UTMKL Sports Facility Booking System
+# 4Sport — UTM KL Sports Facility Booking System
 
-4Sport is a centralised website for the UTMKL community (theme: **Health & Lifestyle**). It lets students and staff discover sports facilities (football, badminton, tennis, futsal, basketball, volleyball), see live slot availability, book or cancel slots without double-booking, and register for sporting events.
+4Sport is a website for the UTM Kuala Lumpur community (theme: **Health & Lifestyle**). Students and staff find every sports facility on the KL campus and at Kolej Siswa Jaya, see live slot availability, and book or cancel without double-booking. Administrators close facilities for haze or maintenance. The interface is in Bahasa Melayu and English.
 
 | | |
 |---|---|
@@ -8,8 +8,7 @@
 | **Lecturer** | Dr. Halinawati Bt Hirol |
 | **Group** | 5AM Group |
 | **University** | Universiti Teknologi Malaysia Kuala Lumpur (UTMKL), MJIIT |
-| **Current sprint** | Sprint 1: setup, F1 Login & Roles, F2 Facility Directory |
-| **Status (9 Dec 2026)** | Requirements and design complete; Sprint 1 implementation starting. See the [Sprint 1 Report](docs/Sprint1_Report_4Sport.md#41-sprint-task-board-jira-snapshot-10-dec-2026). |
+| **Status (16 Dec 2026)** | Sprint 1 (F1, F2) and Sprint 2 (F3, F4, closures) built and tested; live Supabase/Cloudflare deployment in Sprint 3 |
 
 ---
 
@@ -17,60 +16,79 @@
 
 | No. | Item | Location | Description | Owner | Status |
 |---|---|---|---|---|---|
-| 1 | Project overview | [`README.md`](README.md) | Project summary, team, index table | Ahmed Said | Done |
-| 2 | Sprint 1 Progress Report | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) | 7 chapters: planning, backlog, implementation, progress, review, retrospective, Sprint 2 prep | Mohamed Salaheldin | Review |
-| 3 | Jira Sprint 1 task sheet | [`docs/Jira_Sprint1_4Sport.md`](docs/Jira_Sprint1_4Sport.md) · [`docs/Jira_Sprint1_4Sport.csv`](docs/Jira_Sprint1_4Sport.csv) | Sprint 1 backlog mirrored from Jira project `FB` | Ahmed Said | Review |
-| 4 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute screen-share flow and Q&A | Ahmed Said | Review |
-| 5 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | Task tracking for Sprints 1–3 (FB-13 to FB-40) | Ahmed Said | In Progress |
-| 6 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
-| 7 | Project proposal report | *not yet in repo* (submitted Nov 2026) | Proposal sections 1–12 and appendices; add to `docs/` | Ahmed Said | To Do |
-| 8 | Figma wireframes | *link to be added* | Login, Directory and Booking screens (FB-27) | Abdelrahman Abdelkerim | To Do |
-| 9 | Frontend (React.js) | [`frontend/`](frontend/) | Login, Register, role-aware navigation, Facility Directory and detail (FB-28, FB-29) | Abdelrahman Abdelkerim | Review |
-| 10 | Backend (Node.js + Express.js) | [`backend/`](backend/) | REST API: `/api/auth/*`, `/api/facilities/*`, `/api/admin/status`; 13 tests (FB-24 to FB-26) | Alrashadi Mohammed | Review |
-| 11 | Database (Supabase PostgreSQL) | [`database/`](database/) | Migration, RLS policies, 6-sport seed (FB-21 to FB-23) | Adnan Ghadhban | Review |
-| 12 | Deployment (Cloudflare) | *staging URL to be added* | Hosting and staging environment (FB-23) | Adnan Ghadhban | To Do |
-| 13 | Test cases & bug log | [Report §3.5](docs/Sprint1_Report_4Sport.md#35-software-testing) | TC-01 to TC-08 for F1 and F2 (FB-32) | Mohamed Salaheldin | Review |
+| 1 | Project overview | [`README.md`](README.md) | Summary, team, index, how to run | Ahmed Said | Done |
+| 2 | Requirements research | [`docs/UTM_Requirements_Research.md`](docs/UTM_Requirements_Research.md) | How bookings, sign-in, haze closures and PDPA work at UTM KL; FR/NFR IDs; open questions | Mohamed Salaheldin | Done |
+| 3 | Sprint 1 report (revised) | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) · [PDF](docs/Sprint1_Report_4Sport.pdf) | 7 chapters: planning, backlog, implementation, progress, review, retrospective, Sprint 2 prep | Mohamed Salaheldin | Review |
+| 4 | Sprint 2 report | [`docs/Sprint2_Report_4Sport.md`](docs/Sprint2_Report_4Sport.md) · [PDF](docs/Sprint2_Report_4Sport.pdf) | Same 7 chapters for F3/F4 and closures, with screenshots | Mohamed Salaheldin | Review |
+| 5 | Jira task sheets | [`docs/Jira_Sprint1_4Sport.md`](docs/Jira_Sprint1_4Sport.md) · [`docs/Jira_Sprint2_4Sport.md`](docs/Jira_Sprint2_4Sport.md) | Tasks, owners, story points, status (CSV copies alongside) | Ahmed Said | Done |
+| 6 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute flow and Q&A | Ahmed Said | Done |
+| 7 | Screenshots | [`docs/screenshots/`](docs/screenshots/) | From the end-to-end browser run | Mohamed Salaheldin | Done |
+| 8 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | FB-13 to FB-46 | Ahmed Said | In Progress |
+| 9 | Database (Supabase PostgreSQL) | [`database/`](database/) | Schema, Row-Level Security, booking/closure functions, seed, 46 tests + concurrency test | Adnan Ghadhban | Review |
+| 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth, facilities, availability, bookings, closures; 33 tests | Alrashadi Mohammed | Review |
+| 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, directory, live calendar, My Bookings, admin closures; 19 tests | Abdelrahman Abdelkerim | Review |
+| 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 24 browser checks (Playwright) | Mohamed Salaheldin | Done |
+| 13 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
+| 14 | Figma wireframes | *to be added* | FB-27 | Abdelrahman Abdelkerim | To Do |
+| 15 | Deployment (Supabase + Cloudflare) | *Sprint 3* | Singapore Supabase project; Cloudflare Pages + Workers | Adnan Ghadhban | In Progress |
 
-> **Review** means the code is on branch `feature/sprint1-f1-f2` and still needs its owner's review, a Supabase project and staging tests before it moves to Done.
-
----
-
-## Team Members & Responsibilities
-
-| Name | Matric No. | Role | Module (individual grading) | Sprint 1 Jira tasks |
-|---|---|---|---|---|
-| Ahmed Said | A24MJ3026 | Project Manager & Scrum Master | Jira board, backlog, repo integration, presentation lead | FB-18, FB-19, FB-20 |
-| Abdelrahman Abdelkerim | A24MJ3025 | Frontend Lead (UI/UX) | Figma wireframes, React Login & Facility Directory | FB-27, FB-28, FB-29 |
-| Alrashadi Mohammed | A24MJ4015 | Backend Lead | Node.js/Express REST API, Auth & Facility endpoints | FB-24, FB-25, FB-26 |
-| Adnan Ghadhban | A24MJ4019 | Database & Deployment Lead | Supabase schema, RLS/access rules, Cloudflare | FB-21, FB-22, FB-23 |
-| Mohamed Salaheldin | A24MJ4013 | QA & Documentation Lead | Sprint reports, test cases, bug tracking | FB-30, FB-31, FB-32 |
+**Review** means built and tested, waiting for a teammate's code review.
 
 ---
 
-## Sprint Plan
+## Team
+
+| Name | Matric No. | Role | Module (individual grading) |
+|---|---|---|---|
+| AHMED SAID | A24MJ3026 | Project Manager & Scrum Master | Jira, integration, presentations |
+| ABDELRAHMAN ABDELKERIM | A24MJ3025 | Frontend Lead (UI/UX) | React app, BM/EN interface |
+| ALRASHADI MOHAMMED | A24MJ4015 | Backend Lead | Express REST API |
+| ADNAN GHADHBAN | A24MJ4019 | Database & Deployment Lead | Supabase schema, RLS, booking rules, deployment |
+| MOHAMED SALAHELDIN | A24MJ4013 | QA & Documentation Lead | Research, tests, reports |
+
+---
+
+## Run it locally
+
+**Quick demo with sample data (no Supabase needed):**
+
+```bash
+cd backend && npm install && npm run dev:mock      # API on :4000 with sample data
+cd frontend && npm install && npm run dev          # app on http://localhost:5173
+```
+
+Sign in with `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my` or `admin@utm.my` (password `Password123`).
+
+**With Supabase:** follow [`database/README.md`](database/README.md), then put the project URL and anon key in `backend/.env` and `frontend/.env`, and run `npm run dev` in `backend/`.
+
+**Tests:**
+
+```bash
+PSQL="psql -h localhost -U postgres" ./database/tests/run_tests.sh   # 46 checks + concurrency
+cd backend && npm test                                                # 33
+cd frontend && npm test                                               # 19
+python3 tests/e2e/run_e2e.py                                          # 24 (needs the demo running)
+```
+
+---
+
+## Sprint plan
 
 | Sprint | Scope | Status |
 |---|---|---|
-| Sprint 1 | Project & DB setup, **F1** Login & Roles (Student/Staff/Admin), **F2** Facility Directory (6 sports) | In progress |
-| Sprint 2 | **F3** Live Availability Calendar, **F4** Booking & Cancellation with conflict check | Planned |
-| Sprint 3 | **F6** Events, **F7** Admin Dashboard, **F5** Notifications, UAT | Planned |
+| 1 | Setup; **F1** UTM-email login with roles; **F2** facility directory (UTM KL campus + KSJ) | Built and tested |
+| 2 | **F3** live availability calendar; **F4** booking and cancellation with conflict check; haze/maintenance closures | Built and tested |
+| 3 | **F5** notifications; **F6** events; **F7** admin dashboard; deployment; user acceptance testing | Planned |
 
-## Run Locally
+## Tech stack
 
-1. Set up Supabase: [`database/README.md`](database/README.md)
-2. Start the API: [`backend/README.md`](backend/README.md) (or `npm run dev:mock` for sample data)
-3. Start the app: [`frontend/README.md`](frontend/README.md)
+React 19 · Node.js 22 + Express 5 · Supabase (PostgreSQL, Auth, Realtime; Singapore) · Cloudflare · GitHub · Jira
 
-## Tech Stack
+## Contribution rules
 
-React.js · Node.js + Express.js · Supabase (PostgreSQL + Auth) · Cloudflare · Figma · GitHub · Jira
-
-## Contribution Rules
-
-- Branch from `main` as `feature/<module>-<short-name>` (e.g. `feature/backend-auth`).
-- Put the Jira key in every commit message, e.g. `FB-25: add POST /api/auth/login`.
-- Open a pull request; another member reviews before merge.
-- Commit under your own GitHub account. Individual grading uses this history.
+- Branch from `main` as `feature/<module>-<name>`; put the Jira key in each commit message.
+- Open a pull request; another member reviews before merging.
+- Commit under your own GitHub account: individual grading uses this history.
 
 ## License
 

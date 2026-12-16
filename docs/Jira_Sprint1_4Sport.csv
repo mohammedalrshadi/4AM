@@ -1,19 +1,16 @@
 Issue Type,Summary,Description,Epic,Assignee,Story Points,Status,Issue Key
-Task,"Project Governance, Documentation & QA","Epic-level parent: planning, Jira, GitHub index, sprint reports, QA across Sprints 1-3.",,Ahmed Said,,In Progress,FB-13
-Task,F1: User Login & Role-Based Access Control,"Epic-level parent: sign-in and RBAC for Student, Staff, Admin via Supabase Auth + Express middleware.",,,,To Do,FB-14
-Task,F2: Sports Facility Directory,"Epic-level parent: directory of football, badminton, tennis, futsal, basketball, volleyball facilities with hours.",,,,To Do,FB-15
-Task,"Initialize GitHub repository structure, branch rules, and Index Table","README Index Table and contribution rules drafted (branch docs/sprint1-report); frontend/, backend/, database/ folders not yet created.","FB-13 Project Governance, Documentation & QA",Ahmed Said,3,In Progress,FB-18
-Task,"Configure Jira Scrum project, Sprint 1 board, and module ownership",FB-13 to FB-40 created; owners being assigned. Adnan and Mohamed still need Jira site access.,"FB-13 Project Governance, Documentation & QA",Ahmed Said,2,In Progress,FB-19
-Task,Coordinate Sprint 1 code integration and Progress 1 demo flow,Review PRs from frontend/backend/DB leads; presentation walkthrough.,"FB-13 Project Governance, Documentation & QA",Ahmed Said,3,To Do,FB-20
-Task,Design PostgreSQL database schema and ERD for 4Sport core entities,"Draft Sprint 1 ERD in report section 3.2 (profiles, facilities, operating_hours) to be confirmed and migrated.",FB-15 F2: Sports Facility Directory,Adnan Ghadhban,5,To Do,FB-21
-Task,Set up Supabase PostgreSQL instance and seed 6 UTMKL sports facilities,"Provision Supabase and seed Football, Badminton, Tennis, Futsal, Basketball, Volleyball.",FB-15 F2: Sports Facility Directory,Adnan Ghadhban,3,To Do,FB-22
-Task,Configure Supabase Row-Level Security (RLS) policies and Cloudflare staging,Role-based RLS for Student/Staff/Admin; decide backend hosting; staging URL.,FB-14 F1: User Login & Role-Based Access Control,Adnan Ghadhban,5,To Do,FB-23
-Task,Initialize Node.js + Express.js REST API server and Supabase SDK,"Express app, env config, error middleware, Supabase client.",FB-14 F1: User Login & Role-Based Access Control,Alrashadi Mohammed,3,To Do,FB-24
-Task,Implement Login & Role Verification REST endpoints (F1),"POST /api/auth/register, POST /api/auth/login, GET /api/auth/me + JWT role guard.",FB-14 F1: User Login & Role-Based Access Control,Alrashadi Mohammed,5,To Do,FB-25
-Task,Implement Facility Directory REST endpoints with sport filtering (F2),"GET /api/facilities?sport=, GET /api/facilities/:id with operating hours.",FB-15 F2: Sports Facility Directory,Alrashadi Mohammed,5,To Do,FB-26
-Task,"Create Figma UI/UX wireframes for Login, Directory, and Booking screens",Responsive wireframes; add Figma link to README.,FB-14 F1: User Login & Role-Based Access Control,Abdelrahman Abdelkerim,3,To Do,FB-27
-Task,Build React.js Login & Role-Based Navigation UI (F1),"Login form, validation, session persistence, role-aware navbar.",FB-14 F1: User Login & Role-Based Access Control,Abdelrahman Abdelkerim,5,To Do,FB-28
-Task,Build React.js 6-Sport Facility Directory UI (F2),"Facility cards, sport tabs, operating hours view.",FB-15 F2: Sports Facility Directory,Abdelrahman Abdelkerim,5,To Do,FB-29
-Task,Compile 46-student survey insights and stakeholder requirements,Baseline metrics documented in proposal Appendix A and report section 1.2.,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,2,Done,FB-30
-Task,Draft Progress 1 (Sprint 1) Report and functional specifications,docs/Sprint1_Report_4Sport.md drafted; owner to review before class.,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Review,FB-31
-Task,Prepare Sprint 1 test plan and test cases for F1 & F2,TC-01 to TC-08 written in report section 4; execution blocked until F1/F2 code merged.,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Review,FB-32
+Task,"Initialize GitHub repository structure, branch rules, and Index Table","database/, backend/, frontend/, docs/ with READMEs; Index Table","FB-13 Project Governance, Documentation & QA",Ahmed Said,3,Done,FB-18
+Task,Configure Jira board and module ownership,Adnan and Mohamed not yet on the Jira site,"FB-13 Project Governance, Documentation & QA",Ahmed Said,2,In Progress,FB-19
+Task,Coordinate code integration and demo flow,Merged to main; E2E 24/24,"FB-13 Project Governance, Documentation & QA",Ahmed Said,3,Done,FB-20
+Task,Database schema and ERD,database/migrations/001_init_sprint1.sql; DB tests,FB-15 F2: Sports Facility Directory,Adnan Ghadhban,5,Review,FB-21
+Task,Supabase project and 6-sport facility seed,Seed done (8 facilities); live project not created,FB-15 F2: Sports Facility Directory,Adnan Ghadhban,3,In Progress,FB-22
+Task,Row-Level Security and Cloudflare staging,RLS done and tested; Cloudflare not set up,FB-14 F1: User Login & RBAC,Adnan Ghadhban,5,In Progress,FB-23
+Task,Express server and Supabase client,"backend/src/app.js, services/",FB-14 F1: User Login & RBAC,Alrashadi Mohammed,3,Review,FB-24
+Task,"Login, registration and role endpoints","UTM domains, role from domain; API tests",FB-14 F1: User Login & RBAC,Alrashadi Mohammed,5,Review,FB-25
+Task,Facility directory endpoints with filters,sport/site/indoor/search; API tests,FB-15 F2: Sports Facility Directory,Alrashadi Mohammed,5,Review,FB-26
+Task,Figma wireframes,No Figma file yet,FB-14 F1: User Login & RBAC,Abdelrahman Abdelkerim,3,To Do,FB-27
+Task,"React login, registration, role-based navigation",frontend/src/pages; E2E,FB-14 F1: User Login & RBAC,Abdelrahman Abdelkerim,5,Review,FB-28
+Task,React facility directory and detail,"Filters, evidence flags, BM/EN",FB-15 F2: Sports Facility Directory,Abdelrahman Abdelkerim,5,Review,FB-29
+Task,Survey insights and stakeholder requirements,Proposal Appendix A,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,2,Done,FB-30
+Task,Sprint 1 report,docs/Sprint1_Report_4Sport.md (revised 16 Dec),"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Review,FB-31
+Task,Sprint 1 test plan and test cases,TC01–TC10 pass,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Done,FB-32

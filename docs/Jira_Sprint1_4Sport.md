@@ -1,43 +1,36 @@
 # Jira Sprint 1 Task Sheet: 4Sport (project `FB`)
 
 Board: https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board  
-Synced with the board and checked against the GitHub repo on **9 Dec 2026**. The CSV copy is [`Jira_Sprint1_4Sport.csv`](Jira_Sprint1_4Sport.csv).
+Synced with Jira and the GitHub repository on **16 Dec 2026**. CSV copy: [`Jira_Sprint1_4Sport.csv`](Jira_Sprint1_4Sport.csv).
 
-> **Do not re-import the CSV into `FB`.** These issues already exist (FB-13 to FB-32), so importing would duplicate them. The CSV is a record and a backup. `FB` is a Jira *business* project, so it has no Story Points, Epic or Sprint fields. Story points are tracked here, and the Epic column names the epic-level parent task (FB-13/14/15). On the board those links are shown with labels `epic-governance`, `epic-f1`, `epic-f2`.
+> **Review** = built and tested, waiting for a teammate's code review. `FB` is a Jira business project with no Story Points, Epic or Sprint fields, so points live in this sheet and epics are labels (`epic-f1`, `epic-f2`, `epic-governance`). Don't re-import the CSV: the issues already exist.
 
-## Sprint 1 backlog
-
-| Key | Summary | Epic | Assignee | SP | Status | Evidence (repo / docs) |
+| Key | Summary | Epic | Assignee | SP | Status | Evidence |
 |---|---|---|---|---|---|---|
-| FB-13 | Project Governance, Documentation & QA | — | Ahmed Said | — | **In Progress** | Epic-level item; children FB-18 and FB-19 in progress, FB-30 done |
-| FB-14 | F1: User Login & Role-Based Access Control | — | — | — | **To Do** | No F1 code in repo yet |
-| FB-15 | F2: Sports Facility Directory | — | — | — | **To Do** | No F2 code in repo yet |
-| FB-18 | Initialize GitHub repository structure, branch rules, and Index Table | FB-13 | Ahmed Said | 3 | **In Progress** | README.md Index Table on branch docs/sprint1-report; folders pending |
-| FB-19 | Configure Jira Scrum project, Sprint 1 board, and module ownership | FB-13 | Ahmed Said | 2 | **In Progress** | Issues exist on board |
-| FB-20 | Coordinate Sprint 1 code integration and Progress 1 demo flow | FB-13 | Ahmed Said | 3 | **To Do** | No code PRs yet |
-| FB-21 | Design PostgreSQL database schema and ERD for 4Sport core entities | FB-15 | Adnan Ghadhban | 5 | **To Do** | No SQL/migrations in repo |
-| FB-22 | Set up Supabase PostgreSQL instance and seed 6 UTMKL sports facilities | FB-15 | Adnan Ghadhban | 3 | **To Do** | No seed script in repo |
-| FB-23 | Configure Supabase Row-Level Security (RLS) policies and Cloudflare staging | FB-14 | Adnan Ghadhban | 5 | **To Do** | No RLS/deploy config in repo |
-| FB-24 | Initialize Node.js + Express.js REST API server and Supabase SDK | FB-14 | Alrashadi Mohammed | 3 | **To Do** | No backend/ in repo |
-| FB-25 | Implement Login & Role Verification REST endpoints (F1) | FB-14 | Alrashadi Mohammed | 5 | **To Do** | Contract in report 3.3 only |
-| FB-26 | Implement Facility Directory REST endpoints with sport filtering (F2) | FB-15 | Alrashadi Mohammed | 5 | **To Do** | Contract in report 3.3 only |
-| FB-27 | Create Figma UI/UX wireframes for Login, Directory, and Booking screens | FB-14 | Abdelrahman Abdelkerim | 3 | **To Do** | No Figma link in repo |
-| FB-28 | Build React.js Login & Role-Based Navigation UI (F1) | FB-14 | Abdelrahman Abdelkerim | 5 | **To Do** | No frontend/ in repo |
-| FB-29 | Build React.js 6-Sport Facility Directory UI (F2) | FB-15 | Abdelrahman Abdelkerim | 5 | **To Do** | No frontend/ in repo |
-| FB-30 | Compile 46-student survey insights and stakeholder requirements | FB-13 | Mohamed Salaheldin | 2 | **Done** | Proposal report submitted |
-| FB-31 | Draft Progress 1 (Sprint 1) Report and functional specifications | FB-13 | Mohamed Salaheldin | 3 | **Review** | docs/ in branch docs/sprint1-report |
-| FB-32 | Prepare Sprint 1 test plan and test cases for F1 & F2 | FB-13 | Mohamed Salaheldin | 3 | **Review** | Report section 4 |
+| FB-18 | Initialize GitHub repository structure, branch rules, and Index Table | FB-13 | Ahmed Said | 3 | **Done** | database/, backend/, frontend/, docs/ with READMEs; Index Table |
+| FB-19 | Configure Jira board and module ownership | FB-13 | Ahmed Said | 2 | **In Progress** | Adnan and Mohamed not yet on the Jira site |
+| FB-20 | Coordinate code integration and demo flow | FB-13 | Ahmed Said | 3 | **Done** | Merged to main; E2E 24/24 |
+| FB-21 | Database schema and ERD | FB-15 | Adnan Ghadhban | 5 | **Review** | database/migrations/001_init_sprint1.sql; DB tests |
+| FB-22 | Supabase project and 6-sport facility seed | FB-15 | Adnan Ghadhban | 3 | **In Progress** | Seed done (8 facilities); live project not created |
+| FB-23 | Row-Level Security and Cloudflare staging | FB-14 | Adnan Ghadhban | 5 | **In Progress** | RLS done and tested; Cloudflare not set up |
+| FB-24 | Express server and Supabase client | FB-14 | Alrashadi Mohammed | 3 | **Review** | backend/src/app.js, services/ |
+| FB-25 | Login, registration and role endpoints | FB-14 | Alrashadi Mohammed | 5 | **Review** | UTM domains, role from domain; API tests |
+| FB-26 | Facility directory endpoints with filters | FB-15 | Alrashadi Mohammed | 5 | **Review** | sport/site/indoor/search; API tests |
+| FB-27 | Figma wireframes | FB-14 | Abdelrahman Abdelkerim | 3 | **To Do** | No Figma file yet |
+| FB-28 | React login, registration, role-based navigation | FB-14 | Abdelrahman Abdelkerim | 5 | **Review** | frontend/src/pages; E2E |
+| FB-29 | React facility directory and detail | FB-15 | Abdelrahman Abdelkerim | 5 | **Review** | Filters, evidence flags, BM/EN |
+| FB-30 | Survey insights and stakeholder requirements | FB-13 | Mohamed Salaheldin | 2 | **Done** | Proposal Appendix A |
+| FB-31 | Sprint 1 report | FB-13 | Mohamed Salaheldin | 3 | **Review** | docs/Sprint1_Report_4Sport.md (revised 16 Dec) |
+| FB-32 | Sprint 1 test plan and test cases | FB-13 | Mohamed Salaheldin | 3 | **Done** | TC01–TC10 pass |
 
-## Summary
+| Status | Tasks | SP |
+|---|---|---|
+| Done | 4 | 11 |
+| Review | 7 | 31 |
+| In Progress | 3 | 10 |
+| To Do | 1 | 3 |
 
-| Status | Issues |
-|---|---|
-| Done | 1 |
-| Review | 2 |
-| In Progress | 3 |
-| To Do | 12 |
-
-| Member | Sprint 1 story points |
+| Member | SP |
 |---|---|
 | Ahmed Said | 8 |
 | Abdelrahman Abdelkerim | 13 |
@@ -45,5 +38,3 @@ Synced with the board and checked against the GitHub repo on **9 Dec 2026**. The
 | Adnan Ghadhban | 13 |
 | Mohamed Salaheldin | 8 |
 | **Total** | **55** |
-
-Sprint 2 (FB-16, FB-33 to FB-36) and Sprint 3 (FB-17, FB-37 to FB-40) items stay **To Do** on the board.

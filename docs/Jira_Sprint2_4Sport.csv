@@ -1,0 +1,11 @@
+Issue Type,Summary,Description,Epic,Assignee,Story Points,Status,Issue Key
+Task,Live availability calendar UI (F3),frontend/src/pages/BookPage.jsx,FB-16 F3 & F4: Availability & Booking,Abdelrahman Abdelkerim,8,Review,FB-33
+Task,Booking and cancellation API with conflict handling (F4),backend/src/routes/bookings.js,FB-16 F3 & F4: Availability & Booking,Alrashadi Mohammed,8,Review,FB-34
+Task,Exclusion constraint and booking functions in PostgreSQL (F4),database/migrations/002_sprint2_bookings.sql,FB-16 F3 & F4: Availability & Booking,Adnan Ghadhban,5,Review,FB-35
+Task,Concurrency and cancellation test cases (F3–F4),"20 parallel requests: 1 success, 19 SLOT_TAKEN",FB-16 F3 & F4: Availability & Booking,Mohamed Salaheldin,3,Done,FB-36
+Task,UTM KL requirements research,docs/UTM_Requirements_Research.md,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Done,FB-41
+Task,Facility closures: database functions and API,create_closure / lift_closure; /api/closures,FB-16 F3 & F4: Availability & Booking,Adnan Ghadhban,5,Review,FB-42
+Task,My Bookings and admin closures pages,"MyBookingsPage.jsx, AdminPage.jsx",FB-16 F3 & F4: Availability & Booking,Abdelrahman Abdelkerim,5,Review,FB-43
+Task,Realtime change feed with polling fallback,slot_changes; frontend/src/lib/realtime.js,FB-16 F3 & F4: Availability & Booking,Alrashadi Mohammed,3,Review,FB-44
+Task,"Sprint 2 report, slides and screenshots",docs/Sprint2_Report_4Sport.md,"FB-13 Project Governance, Documentation & QA",Mohamed Salaheldin,3,Review,FB-45
+Task,"Sprint 2 planning, integration and demo",Peer-review pairs; merge to main,"FB-13 Project Governance, Documentation & QA",Ahmed Said,2,In Progress,FB-46
