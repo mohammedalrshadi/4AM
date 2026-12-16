@@ -1,37 +1,35 @@
 # frontend/ — 4Sport React app
 
-Owner: **Abdelrahman Abdelkerim** · Jira FB-28, FB-29
+Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2)
 
 ## Run it
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env      # optional: Supabase URL + anon key turn on live updates
 npm run dev               # http://localhost:5173 (calls the API on :4000)
 ```
 
-Start the backend first (`npm run dev`, or `npm run dev:mock` for sample data).
+## Screens
 
-## Screens (Sprint 1)
-
-| Route | Screen | Stories |
+| Route | Screen | Requirement |
 |---|---|---|
-| `/login` | Sign in, inline validation, one generic error | US01, AC01–AC03 |
-| `/register` | Create account (always a Student) | US02 |
-| `/facilities` | Directory with All + 6 sport tabs | US06, US07 |
-| `/facilities/:id` | Facility detail with weekly hours; "Facility not found" | US08 |
-| `/admin` | Admin-only page; others see "Not allowed" | US04 |
+| `/login`, `/register` | Sign in; register with UTM email, optional matric, privacy consent | F1 |
+| `/privacy` | Bilingual privacy notice | NFR-P2 |
+| `/facilities` | Directory: sport tabs, site, indoor/outdoor, search, Open/Closed, evidence badges | F2 |
+| `/facilities/:id` | Detail: rules, hours, managing unit, source | F2 |
+| `/facilities/:id/book` | Live calendar: pick a date (today … +7) and up to 2 consecutive slots | F3, F4 |
+| `/my-bookings` | Upcoming and past bookings, cancel | F4 |
+| `/admin` | Haze / maintenance closures (admins only) | F7 (early) |
 
-The session is saved in the browser and restored after a reload (US05). The navigation bar shows the user's role and shows the Admin link only to admins.
+- **Language:** EN/BM switch in the navigation bar, remembered on the device.
+- **Time:** every time is shown in Malaysia time (MYT, UTC+8), whatever the device's time zone.
+- **Live updates:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, the calendar listens to Supabase Realtime. Without them, or if the connection drops, it refreshes every 10–30 seconds.
 
 ## Tests and build
 
 ```bash
-npm test                  # form validation tests (Vitest)
-npm run build             # production build in dist/
+npm test          # 19 tests: validation, Malaysia time, BM/EN completeness
+npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```
-
-## Deploy to Cloudflare Pages
-
-Build command `npm run build`, output folder `dist`, root directory `frontend`.
-Set `VITE_API_URL` to the backend's public URL. `public/_redirects` sends every route to the app.

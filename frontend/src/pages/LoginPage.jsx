@@ -1,37 +1,37 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useI18n } from '../i18n/I18nContext.jsx';
 import { Field } from '../components/Field.jsx';
-import { validateLoginForm } from '../validation.js';
+import { validateLoginForm } from '../lib/validation.js';
 
 // F1 Login (FB-28): US01, AC01–AC03.
 export function LoginPage() {
   const { user, login } = useAuth();
+  const { t, apiMessage } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to="/facilities" replace />;
-
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    setFormError('');
+    setFormError(null);
     const found = validateLoginForm(form);
     setErrors(found);
     if (Object.keys(found).length) return;
-
     setSubmitting(true);
     try {
       await login(form.email.trim(), form.password);
       navigate(location.state?.from || '/facilities', { replace: true });
     } catch (err) {
       setErrors(err.fields || {});
-      setFormError(err.message);
+      setFormError(err);
     } finally {
       setSubmitting(false);
     }
@@ -39,19 +39,15 @@ export function LoginPage() {
 
   return (
     <section className="panel auth-panel">
-      <h1>Sign in</h1>
-      <p className="muted">Use your UTM email to book campus sports facilities.</p>
+      <h1>{t('login.title')}</h1>
+      <p className="muted">{t('login.intro')}</p>
       <form onSubmit={onSubmit} noValidate>
-        <Field label="Email" name="email" type="email" autoComplete="email"
-          value={form.email} onChange={onChange} error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password"
-          value={form.password} onChange={onChange} error={errors.password} />
-        {formError && <p className="form-error" role="alert">{formError}</p>}
-        <button type="submit" className="primary" disabled={submitting}>
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </button>
+        <Field label={t('field.email')} name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={errors.email} />
+        <Field label={t('field.password')} name="password" type="password" autoComplete="current-password" value={form.password} onChange={onChange} error={errors.password} />
+        {formError && <p className="form-error" role="alert">{apiMessage(formError)}</p>}
+        <button type="submit" className="primary" disabled={submitting}>{submitting ? t('login.submitting') : t('login.submit')}</button>
       </form>
-      <p className="muted">No account yet? <Link to="/register">Register</Link></p>
+      <p className="muted">{t('login.noAccount')} <Link to="/register">{t('login.register')}</Link></p>
     </section>
   );
 }

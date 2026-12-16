@@ -51,10 +51,10 @@ export function AuthProvider({ children }) {
   }, [startSession]);
 
   const register = useCallback(async (form) => {
-    const { fullName, matricOrStaffNo, email, password } = form;
+    const { fullName, matricNo, email, password, acceptPrivacy, preferredLanguage } = form;
     const data = await apiFetch('/api/auth/register', {
       method: 'POST',
-      body: { fullName, matricOrStaffNo, email, password },
+      body: { fullName, matricNo, email, password, acceptPrivacy, preferredLanguage },
     });
     if (data.session) {
       const me = await apiFetch('/api/auth/me', { token: data.session.accessToken });

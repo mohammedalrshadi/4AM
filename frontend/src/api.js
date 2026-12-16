@@ -1,10 +1,12 @@
 const BASE_URL = import.meta.env.VITE_API_URL || '';
 
 export class ApiError extends Error {
-  constructor(status, message, fields) {
-    super(message);
+  constructor(status, body = {}) {
+    super(body.error || 'Something went wrong');
     this.status = status;
-    this.fields = fields || {};
+    this.code = body.code;
+    this.messageMs = body.errorMs;
+    this.fields = body.fields || {};
   }
 }
 
@@ -23,12 +25,12 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Cannot reach the 4Sport server. Check your connection and try again.');
+    throw new ApiError(0, {});
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized();
-    throw new ApiError(res.status, data.error || 'Something went wrong', data.fields);
+    throw new ApiError(res.status, data);
   }
   return data;
 }

@@ -1,34 +1,38 @@
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useI18n } from '../i18n/I18nContext.jsx';
 
-// Role-aware navigation (FB-28): the Admin link shows only for admins.
+// Role-aware navigation (FB-28) with the BM/EN switch (NFR-U3).
 export function NavBar() {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
-
-  const signOut = () => {
-    logout();
-    navigate('/login');
-  };
 
   return (
     <header className="navbar">
-      <Link to="/" className="brand">4Sport</Link>
+      <Link to="/" className="brand">4Sport <span className="brand-sub">UTM KL</span></Link>
       {user && (
-        <nav className="nav-links">
-          <NavLink to="/facilities">Facilities</NavLink>
-          {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+        <nav className="nav-links" aria-label="Main">
+          <NavLink to="/facilities">{t('nav.facilities')}</NavLink>
+          <NavLink to="/my-bookings">{t('nav.myBookings')}</NavLink>
+          {user.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
         </nav>
       )}
       <div className="nav-user">
+        <div className="lang-switch" role="group" aria-label={t('nav.language')}>
+          <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+          <button type="button" aria-pressed={lang === 'ms'} onClick={() => setLang('ms')}>BM</button>
+        </div>
         {user ? (
           <>
             <span className="user-name">{user.fullName || user.email}</span>
-            <span className={`role-badge role-${user.role}`}>{user.role}</span>
-            <button type="button" className="link-button" onClick={signOut}>Sign out</button>
+            <span className={`role-badge role-${user.role}`}>{t(`role.${user.role}`)}</span>
+            <button type="button" className="link-button" onClick={() => { logout(); navigate('/login'); }}>
+              {t('nav.signOut')}
+            </button>
           </>
         ) : (
-          <NavLink to="/login">Sign in</NavLink>
+          <NavLink to="/login">{t('nav.signIn')}</NavLink>
         )}
       </div>
     </header>

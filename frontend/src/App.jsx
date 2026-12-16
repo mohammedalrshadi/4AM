@@ -3,8 +3,11 @@ import { NavBar } from './components/NavBar.jsx';
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { PrivacyPage } from './pages/PrivacyPage.jsx';
 import { DirectoryPage } from './pages/DirectoryPage.jsx';
 import { FacilityDetailPage } from './pages/FacilityDetailPage.jsx';
+import { BookPage } from './pages/BookPage.jsx';
+import { MyBookingsPage } from './pages/MyBookingsPage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 
@@ -17,8 +20,11 @@ export default function App() {
           <Route path="/" element={<Navigate to="/facilities" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/facilities" element={<ProtectedRoute><DirectoryPage /></ProtectedRoute>} />
           <Route path="/facilities/:id" element={<ProtectedRoute><FacilityDetailPage /></ProtectedRoute>} />
+          <Route path="/facilities/:id/book" element={<ProtectedRoute><BookPage /></ProtectedRoute>} />
+          <Route path="/my-bookings" element={<ProtectedRoute><MyBookingsPage /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
