@@ -1,83 +1,86 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import request from 'supertest';
-import { createApp } from '../src/app.js';
-import { createMockServices } from '../src/services/mockServices.js';
+import { setup } from './helpers.js';
 
-const setup = () => {
-  const services = createMockServices();
-  return { services, app: createApp({ services }) };
-};
+const valid = { fullName: 'Nur Aisyah', email: 'aisyah@graduate.utm.my', password: 'Password123', matricNo: 'a24mj3099', acceptPrivacy: true };
 
 test('TC01 login with valid credentials returns a session and the student role', async () => {
-  const { app } = setup();
-  const res = await request(app).post('/api/auth/login').send({ email: 'student@graduate.utm.my', password: 'Password123' });
+  const { req } = setup();
+  const res = await req().post('/api/auth/login').send({ email: 'student@graduate.utm.my', password: 'Password123' });
   assert.equal(res.status, 200);
   assert.equal(res.body.user.role, 'student');
   assert.ok(res.body.session.accessToken);
 });
 
-test('TC02 wrong password and unknown email give the same generic error', async () => {
-  const { app } = setup();
-  const wrong = await request(app).post('/api/auth/login').send({ email: 'student@graduate.utm.my', password: 'nope-nope' });
-  const unknown = await request(app).post('/api/auth/login').send({ email: 'ghost@utm.my', password: 'Password123' });
+test('TC02 wrong password and unknown email give the same generic bilingual error', async () => {
+  const { req } = setup();
+  const wrong = await req().post('/api/auth/login').send({ email: 'student@graduate.utm.my', password: 'nope-nope' });
+  const unknown = await req().post('/api/auth/login').send({ email: 'ghost@utm.my', password: 'Password123' });
   assert.equal(wrong.status, 401);
-  assert.equal(unknown.status, 401);
-  assert.equal(wrong.body.error, 'Email or password is incorrect');
   assert.deepEqual(wrong.body, unknown.body);
-  assert.equal(wrong.body.session, undefined);
+  assert.equal(wrong.body.code, 'BAD_CREDENTIALS');
+  assert.match(wrong.body.errorMs, /kata laluan/);
 });
 
 test('TC03 empty fields and a bad email are rejected with field errors', async () => {
-  const { app } = setup();
-  const empty = await request(app).post('/api/auth/login').send({});
+  const { req } = setup();
+  const empty = await req().post('/api/auth/login').send({});
   assert.equal(empty.status, 400);
-  assert.ok(empty.body.fields.email && empty.body.fields.password);
-  const bad = await request(app).post('/api/auth/login').send({ email: 'abc@', password: 'x' });
-  assert.equal(bad.status, 400);
-  assert.equal(bad.body.fields.email, 'Enter a valid email address');
+  assert.deepEqual(Object.keys(empty.body.fields).sort(), ['email', 'password']);
+  const bad = await req().post('/api/auth/login').send({ email: 'abc@', password: 'x' });
+  assert.equal(bad.body.fields.email, 'invalid_email');
 });
 
-test('TC04 registration never passes a role from the request', async () => {
-  const { app, services } = setup();
-  const res = await request(app).post('/api/auth/register').send({
-    fullName: 'New User', email: 'New@Graduate.utm.my', password: 'Password123', matricOrStaffNo: 'A24MJ9999', role: 'admin',
-  });
-  assert.equal(res.status, 201);
-  assert.equal(services.calls.signUp.length, 1);
-  assert.equal(services.calls.signUp[0].role, undefined);
-  assert.equal(services.calls.signUp[0].email, 'new@graduate.utm.my');
+test('FR1.1 only UTM email domains can register', async () => {
+  const { req } = setup();
+  for (const email of ['x@gmail.com', 'x@utm.my.evil.com', 'x@graduate.utm.my.co']) {
+    const res = await req().post('/api/auth/register').send({ ...valid, email });
+    assert.equal(res.status, 400, email);
+    assert.equal(res.body.fields.email, 'utm_email_only');
+  }
 });
 
-test('registration validates name, matric number and password length', async () => {
-  const { app } = setup();
-  const res = await request(app).post('/api/auth/register').send({ email: 'a@utm.my', password: 'short' });
-  assert.equal(res.status, 400);
-  assert.ok(res.body.fields.fullName && res.body.fields.matricOrStaffNo && res.body.fields.password);
+test('FR1.3 role follows the domain and is never taken from the request', async () => {
+  const { req } = setup();
+  const student = await req().post('/api/auth/register').send({ ...valid, role: 'admin' });
+  assert.equal(student.status, 201);
+  assert.equal(student.body.role, 'student');
+  const staff = await req().post('/api/auth/register').send({ ...valid, email: 'lim@utm.my', matricNo: '' });
+  assert.equal(staff.body.role, 'staff');
 });
 
-test('GET /me returns the profile for a valid token', async () => {
-  const { app } = setup();
-  const res = await request(app).get('/api/auth/me').set('Authorization', 'Bearer staff-token');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.user.role, 'staff');
+test('FR1.5 matric number is optional but must match the UTM format', async () => {
+  const { req, services } = setup();
+  assert.equal((await req().post('/api/auth/register').send({ ...valid, matricNo: '24MJ3026' })).body.fields.matricNo, 'invalid_matric');
+  assert.equal((await req().post('/api/auth/register').send({ ...valid, matricNo: '' })).status, 201);
+  assert.equal(services.calls.signUp[0].matricNo, null);
 });
 
-test('TC05 no token gives 401, a student or staff token on an admin route gives 403', async () => {
-  const { app } = setup();
-  assert.equal((await request(app).get('/api/admin/status')).status, 401);
-  assert.equal((await request(app).get('/api/auth/me').set('Authorization', 'Bearer bad')).status, 401);
-  assert.equal((await request(app).get('/api/admin/status').set('Authorization', 'Bearer student-token')).status, 403);
-  assert.equal((await request(app).get('/api/admin/status').set('Authorization', 'Bearer staff-token')).status, 403);
-  const admin = await request(app).get('/api/admin/status').set('Authorization', 'Bearer admin-token');
-  assert.equal(admin.status, 200);
-  assert.equal(admin.body.ok, true);
+test('NFR-P2 registration requires accepting the privacy notice', async () => {
+  const { req } = setup();
+  const res = await req().post('/api/auth/register').send({ ...valid, acceptPrivacy: false });
+  assert.equal(res.body.fields.acceptPrivacy, 'required');
+});
+
+test('duplicate email gives 409', async () => {
+  const { req } = setup();
+  const res = await req().post('/api/auth/register').send({ ...valid, email: 'student@graduate.utm.my' });
+  assert.equal(res.status, 409);
+  assert.equal(res.body.code, 'EMAIL_TAKEN');
+});
+
+test('TC05 no token 401, student/staff on admin route 403, admin 200', async () => {
+  const { req, as } = setup();
+  assert.equal((await req().get('/api/admin/status')).status, 401);
+  assert.equal((await as('bad').get('/api/auth/me')).status, 401);
+  assert.equal((await as('student-token').get('/api/admin/status')).status, 403);
+  assert.equal((await as('staff-token').get('/api/admin/status')).status, 403);
+  assert.equal((await as('admin-token').get('/api/admin/status')).status, 200);
 });
 
 test('malformed JSON gives 400 and unknown API routes give 404', async () => {
-  const { app } = setup();
-  const bad = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":');
-  assert.equal(bad.status, 400);
-  assert.equal((await request(app).get('/api/nothing')).status, 404);
-  assert.equal((await request(app).get('/api/health')).status, 200);
+  const { req } = setup();
+  assert.equal((await req().post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":')).status, 400);
+  assert.equal((await req().get('/api/nothing')).status, 404);
+  assert.equal((await req().get('/api/health')).status, 200);
 });

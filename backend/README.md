@@ -1,47 +1,40 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed** · Jira FB-24, FB-25, FB-26
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2)
 
 ## Run it
 
 ```bash
 cd backend
 npm install
-cp .env.example .env      # fill in SUPABASE_URL and SUPABASE_ANON_KEY (see database/README.md)
+cp .env.example .env      # SUPABASE_URL and SUPABASE_ANON_KEY (see database/README.md)
 npm run dev               # http://localhost:4000
 ```
 
-No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sample data**.
-Accounts: `student@graduate.utm.my`, `staff@utm.my`, `admin@utm.my`, all with password `Password123`.
+No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sample data** with the same booking rules. Accounts (password `Password123`): `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my`, `admin@utm.my`.
 
-## Endpoints (Sprint 1)
+## Endpoints
 
-| Method | Path | Auth | Result |
+| Method | Path | Who | Purpose |
 |---|---|---|---|
-| GET | `/api/health` | none | `{ ok: true }` |
-| POST | `/api/auth/register` | none | `201`; new account is always a Student |
-| POST | `/api/auth/login` | none | `200` session + user, or `401` "Email or password is incorrect" |
-| GET | `/api/auth/me` | Bearer | current user and role |
-| GET | `/api/facilities?sport=` | Bearer | active facilities, optional sport filter (`400` for an unknown sport) |
-| GET | `/api/facilities/:id` | Bearer | facility + weekly hours, or `404` |
-| GET | `/api/admin/status` | Bearer, admin | `200` for admins, `403` for Students and Staff |
+| POST | `/api/auth/register` | anyone | UTM email only; role from domain; optional matric; privacy consent |
+| POST | `/api/auth/login` | anyone | session + user, or 401 with one generic message |
+| GET | `/api/auth/me` | signed in | current user |
+| GET | `/api/facilities?sport=&site=&indoor=&q=` | signed in | directory with Open/Closed status |
+| GET | `/api/facilities/:id` | signed in | detail, rules, hours |
+| GET | `/api/facilities/:id/availability?date=YYYY-MM-DD` | signed in | slots for one day (today … +7 days) |
+| POST | `/api/bookings` | signed in | `{ facilityId, start, slots }` → 201, or 409 `SLOT_TAKEN` / 422 rule codes |
+| GET | `/api/bookings/me` | signed in | upcoming and past |
+| POST | `/api/bookings/:id/cancel` | owner / admin | admin must send `{ reason }` |
+| GET | `/api/closures` | signed in | current and upcoming closures |
+| POST | `/api/closures` | admin | close a facility, all outdoor facilities, or all; cancels affected bookings |
+| POST | `/api/closures/:id/lift` | admin | reopen |
+| GET | `/api/admin/status` | admin | admin check (TC05) |
 
-All reads run as the signed-in user, so Supabase Row-Level Security applies as well. No service-role key is used.
+Errors always look like `{ "code": "SLOT_TAKEN", "error": "English message", "errorMs": "Mesej Bahasa Melayu" }` (`src/messages.js`).
 
-## Structure
-
-```
-src/
-  app.js                  Express app (routes, errors)
-  server.js               starts the API with Supabase
-  mock-server.js          starts the API with sample data
-  middleware/auth.js      requireAuth, requireRole
-  routes/                 auth.js, facilities.js, admin.js
-  services/               supabaseServices.js (real), mockServices.js (sample data)
-  validation.js           input checks shared by the routes
-test/                     node:test + supertest
-```
+All reads and writes run as the signed-in user, so Supabase Row-Level Security and the database functions' checks apply. No service-role key is used.
 
 ## Tests
 
-`npm test` runs 13 API tests against the mock services, covering TC01–TC08 from the Sprint 1 report at API level.
+`npm test` runs 33 API tests with a fixed clock against the mock services.

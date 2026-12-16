@@ -1,50 +1,48 @@
 import { createClient } from '@supabase/supabase-js';
-import { HttpError } from '../errors.js';
+import { AppError, isKnownCode } from '../errors.js';
+import { mapFacility, mapBooking, mapClosure, parseRange } from './mappers.js';
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
-const hhmm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
+const FACILITY_COLUMNS = 'id, name_en, name_ms, sports, site, location, description_en, description_ms, indoor, court_count, managing_unit, contact_email, contact_phone, source, existence_confirmed, details_confirmed, slot_minutes, max_slots_per_booking, advance_days, max_active_bookings, cancel_cutoff_minutes, image_url';
 
 function mapSession(session) {
-  return {
-    accessToken: session.access_token,
-    expiresAt: session.expires_at,
-    userId: session.user.id,
-  };
+  return { accessToken: session.access_token, expiresAt: session.expires_at, userId: session.user.id };
 }
 
-function mapFacility(row) {
-  return {
-    id: row.id,
-    name: row.name,
-    sport: row.sport,
-    location: row.location,
-    description: row.description,
-    imageUrl: row.image_url,
-  };
+// Database functions raise their error code as the message (e.g. SLOT_TAKEN).
+function rpcError(error) {
+  const code = String(error?.message || '').trim();
+  if (isKnownCode(code)) return new AppError(code);
+  return error;
 }
 
-// Every data read runs as the signed-in user, so Supabase Row-Level
-// Security applies on top of the API's own checks. No service-role key needed.
+const withRange = (row, column) => ({ ...row, ...parseRange(row[column]) });
+
+// Data reads and writes run as the signed-in user, so Row-Level Security and
+// the database functions' own checks always apply. No service-role key.
 export function createSupabaseServices({ url, anonKey }) {
   const base = createClient(url, anonKey, clientOptions);
   const asUser = (token) =>
-    createClient(url, anonKey, {
-      ...clientOptions,
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
+    createClient(url, anonKey, { ...clientOptions, global: { headers: { Authorization: `Bearer ${token}` } } });
+
+  async function activeClosures(db) {
+    const { data, error } = await db.from('closures').select('*').eq('active', true);
+    if (error) throw error;
+    return data.map((c) => withRange(c, 'period')).filter((c) => Date.parse(c.end) > Date.now());
+  }
 
   return {
-    async signUp({ email, password, fullName, matricOrStaffNo }) {
+    async signUp({ email, password, fullName, matricNo, preferredLanguage }) {
       const { data, error } = await base.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, matric_or_staff_no: matricOrStaffNo } },
+        options: {
+          data: { full_name: fullName, matric_no: matricNo, preferred_language: preferredLanguage, privacy_accepted: 'true' },
+        },
       });
       if (error) {
-        if (/already/i.test(error.message)) {
-          throw new HttpError(409, 'An account with this email already exists');
-        }
-        if (error.status && error.status < 500) throw new HttpError(400, error.message);
+        if (/already/i.test(error.message)) throw new AppError('EMAIL_TAKEN');
+        if (/domain|hook|not allowed/i.test(error.message)) throw new AppError('EMAIL_DOMAIN_NOT_ALLOWED');
         throw error;
       }
       return { userId: data.user?.id, session: data.session ? mapSession(data.session) : null };
@@ -53,6 +51,7 @@ export function createSupabaseServices({ url, anonKey }) {
     async signIn({ email, password }) {
       const { data, error } = await base.auth.signInWithPassword({ email, password });
       if (error) {
+        if (/not confirmed/i.test(error.message)) throw new AppError('EMAIL_NOT_CONFIRMED');
         if (error.status && error.status < 500) return null;
         throw error;
       }
@@ -68,41 +67,95 @@ export function createSupabaseServices({ url, anonKey }) {
     async getProfile(token, userId) {
       const { data, error } = await asUser(token)
         .from('profiles')
-        .select('id, full_name, email, matric_or_staff_no, role')
+        .select('id, full_name, email, matric_no, role, preferred_language')
         .eq('id', userId)
         .maybeSingle();
       if (error) throw error;
       return data;
     },
 
-    async listFacilities(token, { sport } = {}) {
-      let query = asUser(token)
-        .from('facilities')
-        .select('id, name, sport, location, description, image_url')
-        .eq('is_active', true)
-        .order('sport')
-        .order('name');
-      if (sport) query = query.eq('sport', sport);
-      const { data, error } = await query;
+    async listFacilities(token, { sport, site, indoor, search } = {}) {
+      const db = asUser(token);
+      let query = db.from('facilities').select(FACILITY_COLUMNS).eq('is_active', true).order('site').order('name_en');
+      if (sport) query = query.contains('sports', [sport]);
+      if (site) query = query.eq('site', site);
+      if (indoor !== undefined) query = query.eq('indoor', indoor);
+      if (search) query = query.or(`name_en.ilike.%${search.replace(/[%,()]/g, '')}%,name_ms.ilike.%${search.replace(/[%,()]/g, '')}%`);
+      const [{ data, error }, closures] = await Promise.all([query, activeClosures(db)]);
       if (error) throw error;
-      return data.map(mapFacility);
+      return data.map((row) => mapFacility(row, closures));
     },
 
     async getFacility(token, id) {
-      const { data, error } = await asUser(token)
-        .from('facilities')
-        .select('id, name, sport, location, description, image_url, operating_hours(day_of_week, open_time, close_time)')
-        .eq('id', id)
-        .eq('is_active', true)
-        .maybeSingle();
+      const db = asUser(token);
+      const [{ data, error }, closures] = await Promise.all([
+        db.from('facilities')
+          .select(`${FACILITY_COLUMNS}, operating_hours(day_of_week, open_time, close_time)`)
+          .eq('id', id).eq('is_active', true).maybeSingle(),
+        activeClosures(db),
+      ]);
       if (error) throw error;
-      if (!data) return null;
-      return {
-        ...mapFacility(data),
-        operatingHours: (data.operating_hours || [])
-          .map((h) => ({ dayOfWeek: h.day_of_week, openTime: hhmm(h.open_time), closeTime: hhmm(h.close_time) }))
-          .sort((a, b) => a.dayOfWeek - b.dayOfWeek),
-      };
+      return data ? mapFacility(data, closures) : null;
+    },
+
+    async getAvailability(token, facilityId, date) {
+      const { data, error } = await asUser(token).rpc('get_availability', { p_facility: facilityId, p_date: date });
+      if (error) throw rpcError(error);
+      return data.map((s) => ({
+        start: new Date(s.slot_start).toISOString(),
+        end: new Date(s.slot_end).toISOString(),
+        status: s.status,
+        reason: s.reason,
+        bookingId: s.booking_id,
+        holderName: s.holder_name,
+      }));
+    },
+
+    async createBooking(token, { facilityId, start, slots }) {
+      const db = asUser(token);
+      const { data, error } = await db.rpc('create_booking', { p_facility: facilityId, p_start: start, p_slots: slots });
+      if (error) throw rpcError(error);
+      const { data: row, error: e2 } = await db.from('bookings')
+        .select('*, facilities(name_en, name_ms)').eq('id', data.id).single();
+      if (e2) throw e2;
+      return mapBooking(withRange(row, 'slot'));
+    },
+
+    async listMyBookings(token, userId) {
+      const { data, error } = await asUser(token).from('bookings')
+        .select('*, facilities(name_en, name_ms)').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      return data.map((row) => mapBooking(withRange(row, 'slot')));
+    },
+
+    async cancelBooking(token, id, reason) {
+      const db = asUser(token);
+      const { error } = await db.rpc('cancel_booking', { p_booking: id, p_reason: reason });
+      if (error) throw rpcError(error);
+      const { data: row, error: e2 } = await db.from('bookings')
+        .select('*, facilities(name_en, name_ms)').eq('id', id).single();
+      if (e2) throw e2;
+      return mapBooking(withRange(row, 'slot'));
+    },
+
+    async listClosures(token) {
+      return (await activeClosures(asUser(token))).map(mapClosure);
+    },
+
+    async createClosure(token, { scope, facilityId, start, end, reasonCategory, note }) {
+      const { data, error } = await asUser(token).rpc('create_closure', {
+        p_scope: scope, p_facility: facilityId, p_start: start, p_end: end,
+        p_reason_category: reasonCategory, p_note: note,
+      });
+      if (error) throw rpcError(error);
+      const row = Array.isArray(data) ? data[0] : data;
+      return { closureId: row.closure_id, cancelledCount: row.cancelled_count };
+    },
+
+    async liftClosure(token, id) {
+      const { data, error } = await asUser(token).rpc('lift_closure', { p_closure: id });
+      if (error) throw rpcError(error);
+      return mapClosure(withRange(data, 'period'));
     },
   };
 }
