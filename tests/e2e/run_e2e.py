@@ -12,6 +12,7 @@ S1, S2, S3 = (os.path.join(SHOTS, f"sprint{n}") for n in (1, 2, 3))
 B = os.environ.get("APP_URL", "http://localhost:5173")
 FUTSAL = "22222222-0000-4000-8000-000000000002"
 FIELD = "22222222-0000-4000-8000-000000000001"
+TENNIS = "22222222-0000-4000-8000-000000000004"
 kl = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(hours=8)
 tomorrow = (kl + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 results = []
@@ -137,6 +138,22 @@ with sync_playwright() as p:
     pg2.goto(B + "/my-bookings"); pg2.wait_for_selector(".booking-card")
     check("Broken goalpost" in pg2.inner_text(".booking-list.past"), "US14 the user sees the admin's reason")
 
+    # US20: change a facility's rules and hours
+    pa.click(".admin-tabs >> text=Facilities"); pa.wait_for_selector(".booking-card a[href^='/admin/facilities/']")
+    check(pa.locator(".booking-card").count() == 8, "US20 admin sees every facility")
+    pa.locator(".booking-card:has-text('UTM KL Tennis Court') >> text=Edit").click(); pa.wait_for_selector(".settings-form")
+    pa.fill("input[name=nameEn]", ""); pa.fill("input[name=advanceDays]", "90"); pa.fill("input[name=to-1]", "07:00")
+    pa.click("text=Save changes"); pa.wait_for_selector(".form-error")
+    check(pa.locator(".settings-form .field-error").count() == 3, "US20 each wrong field gets its own error")
+    pa.fill("input[name=nameEn]", "UTM KL Tennis Court"); pa.fill("input[name=advanceDays]", "3"); pa.fill("input[name=to-1]", "22:00")
+    for d in range(7):
+        pa.fill(f"input[name=from-{d}]", "10:00"); pa.fill(f"input[name=to-{d}]", "16:00")
+    pa.select_option("select[name=slotMinutes]", "120"); pa.check("input[name=detailsConfirmed]")
+    pa.click("text=Save changes"); pa.wait_for_selector(".success")
+    pa.screenshot(path=f"{S3}/02-admin-facility-settings.png", full_page=True)
+    pg2.goto(B + f"/facilities/{TENNIS}/book?date={tomorrow}"); pg2.wait_for_selector(".slot")
+    check(pg2.locator(".slot").count() == 3 and pg2.locator(".date-chip").count() == 4, "US20 the calendar follows the new hours, slot length and booking window")
+
     # Haze closure
     pa.goto(B + "/admin"); pa.wait_for_selector("form")
     pa.fill("input[name=start]", f"{tomorrow}T08:00"); pa.fill("input[name=end]", f"{tomorrow}T22:00")
@@ -152,6 +169,25 @@ with sync_playwright() as p:
     pg2.click(".lang-switch >> text=BM"); pg2.wait_for_timeout(300)
     pg2.screenshot(path=f"{S2}/09-my-bookings-closure-bm.png", full_page=True)
     pa.click("text=Lift closure"); pa.wait_for_timeout(500)
+
+    # US21: the log has all four actions, newest first
+    pa.click("text=Activity log"); pa.wait_for_selector(".log-list > li")
+    titles = pa.locator(".log-list h2").all_inner_texts()
+    check([x.split(":")[0] for x in titles] == ["Closure lifted", "Closure added", "Settings changed", "Booking cancelled"], "US21 log lists every admin action, newest first")
+    log = pa.inner_text(".log-list")
+    check("Slot length (minutes): 60 → 120" in log and "Broken goalpost" in log and "Nurul Admin" in log, "US21 log shows who, what and why")
+    pa.screenshot(path=f"{S3}/03-admin-activity-log.png", full_page=True)
+    pa.set_viewport_size({"width": 360, "height": 780})
+    for path in ["/admin", "/admin/facilities", f"/admin/facilities/{TENNIS}", "/admin/log"]:
+        pa.goto(B + path); pa.wait_for_selector(".admin-tabs"); pa.wait_for_timeout(300)
+        w = pa.evaluate("document.documentElement.scrollWidth")
+        check(w <= 360, f"NFR-U4 {path.replace(TENNIS, ':id')} fits 360px (scrollWidth={w})")
+    pa.goto(B + f"/admin/facilities/{TENNIS}"); pa.click(".lang-switch >> text=BM"); pa.wait_for_selector(".settings-form")
+    out = pa.evaluate("[...document.querySelectorAll('.settings-form input')].filter((i) => i.getBoundingClientRect().right > i.closest('form').getBoundingClientRect().right - 16 || (i.type === 'time' && i.scrollWidth > i.clientWidth + 1)).map((i) => [i.name, i.getBoundingClientRect().right, i.scrollWidth, i.clientWidth])")
+    check(out == [], f"NFR-U4 every settings field stays inside the form at 360px {out or ''}")
+    pa.screenshot(path=f"{S3}/04-admin-settings-mobile-bm.png", full_page=True)
+    pg2.goto(B + "/admin/log"); pg2.wait_for_selector("h1")
+    check(pg2.locator(".log-list").count() == 0, "US21 students can't open the log")
 
     # Mobile view
     m = b.new_context(viewport={"width": 360, "height": 780}, device_scale_factor=2, timezone_id="UTC")
