@@ -1,6 +1,6 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2)
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-38 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -24,7 +24,7 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | GET | `/api/auth/me` | signed in | current user |
 | GET | `/api/facilities?sport=&site=&indoor=&q=` | signed in | directory with Open/Closed status |
 | GET | `/api/facilities/:id` | signed in | detail, rules, hours |
-| GET | `/api/facilities/:id/availability?date=YYYY-MM-DD` | signed in | slots for one day (today … +7 days) |
+| GET | `/api/facilities/:id/availability?date=YYYY-MM-DD` | signed in | slots for one day, up to the facility's booking window (7 days unless an admin changes it) |
 | POST | `/api/bookings` | signed in | `{ facilityId, start, slots }` → 201, or 409 `SLOT_TAKEN` / 422 rule codes |
 | GET | `/api/bookings/me` | signed in | upcoming and past |
 | POST | `/api/bookings/:id/cancel` | owner / admin | admin must send `{ reason }` |
@@ -33,6 +33,9 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | POST | `/api/closures/:id/lift` | admin | reopen |
 | GET | `/api/admin/status` | admin | admin check (TC05) |
 | GET | `/api/admin/bookings?date=YYYY-MM-DD&facilityId=` | admin | one day's confirmed bookings with the holder's name and email (US14) |
+| GET | `/api/admin/facilities` | admin | every facility with its hours, hidden ones included (US20) |
+| PATCH | `/api/admin/facilities/:id` | admin | `{ settings, hours }`: only the settings to change; `hours` is the whole week, and a missing day is closed. Existing bookings are kept; `affectedBookings` counts those that no longer fit (US20) |
+| GET | `/api/admin/audit?before=` | admin | what admins changed, newest first, 50 at a time; pass `nextBefore` back as `before` (US21) |
 
 Errors always look like `{ "code": "SLOT_TAKEN", "error": "English message", "errorMs": "Mesej Bahasa Melayu" }` (`src/messages.js`).
 
@@ -40,4 +43,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 45 API tests with a fixed clock against the mock services.
+`npm test` runs 55 API tests with a fixed clock against the mock services.

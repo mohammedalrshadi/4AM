@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
-import { mapFacility, mapBooking, mapAdminBooking, mapClosure, parseRange } from './mappers.js';
+import {
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, parseRange, toDbHours, toDbSettings,
+} from './mappers.js';
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 const FACILITY_COLUMNS = 'id, name_en, name_ms, sports, site, location, description_en, description_ms, indoor, court_count, managing_unit, contact_email, contact_phone, source, existence_confirmed, details_confirmed, slot_minutes, max_slots_per_booking, advance_days, max_active_bookings, cancel_cutoff_minutes, image_url';
+const ADMIN_FACILITY_COLUMNS = `${FACILITY_COLUMNS}, is_active, operating_hours(day_of_week, open_time, close_time)`;
 const BOOKING_COLUMNS = '*, facilities(name_en, name_ms, cancel_cutoff_minutes)';
 
 function mapSession(session) {
@@ -114,6 +117,40 @@ export function createSupabaseServices({ url, anonKey }) {
       ]);
       if (error) throw error;
       return data ? mapFacility(data, closures) : null;
+    },
+
+    async listAllFacilities(token) {
+      const db = asUser(token);
+      const [{ data, error }, closures] = await Promise.all([
+        db.from('facilities').select(ADMIN_FACILITY_COLUMNS).order('site', { ascending: false }).order('name_en'),
+        activeClosures(db),
+      ]);
+      if (error) throw error;
+      return data.map((row) => mapAdminFacility(row, closures));
+    },
+
+    async updateFacility(token, id, { settings, hours }) {
+      const db = asUser(token);
+      const { data: affectedBookings, error } = await db.rpc('update_facility', {
+        p_facility: id, p_settings: toDbSettings(settings), p_hours: hours && toDbHours(hours),
+      });
+      if (error) throw rpcError(error);
+      const [{ data: row, error: e2 }, closures] = await Promise.all([
+        db.from('facilities').select(ADMIN_FACILITY_COLUMNS).eq('id', id).single(),
+        activeClosures(db),
+      ]);
+      if (e2) throw e2;
+      return { facility: mapAdminFacility(row, closures), affectedBookings };
+    },
+
+    async listAuditLog(token, { before, limit }) {
+      let query = asUser(token).from('audit_log')
+        .select('*, facilities(name_en, name_ms), actor:profiles!audit_log_actor_id_fkey(full_name), subject:profiles!audit_log_subject_id_fkey(full_name)')
+        .order('id', { ascending: false }).limit(limit);
+      if (before) query = query.lt('id', before);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data.map(mapAuditEntry);
     },
 
     async getAvailability(token, facilityId, date) {

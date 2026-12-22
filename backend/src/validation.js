@@ -1,4 +1,4 @@
-import { MATRIC_RE, UUID_RE, CLOSURE_SCOPES, CLOSURE_REASONS, roleForEmail } from './constants.js';
+import { MATRIC_RE, UUID_RE, CLOSURE_SCOPES, CLOSURE_REASONS, SLOT_MINUTES, roleForEmail } from './constants.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
@@ -40,6 +40,70 @@ export function validateBooking(body = {}) {
   if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(text(body.start)) || Number.isNaN(startMs)) fields.start = 'invalid_time';
   if (!Number.isInteger(slots) || slots < 1) fields.slots = 'invalid';
   return { value: { facilityId, start: new Date(startMs).toISOString(), slots }, fields };
+}
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const textSetting = (max, { required = false, empty = '' } = {}) => (v) => {
+  if (v !== null && typeof v !== 'string') return { error: 'invalid' };
+  const s = text(v);
+  if (!s) return required ? { error: 'required' } : { value: empty };
+  return s.length > max ? { error: 'too_long' } : { value: s };
+};
+const flag = (v) => (typeof v === 'boolean' ? { value: v } : { error: 'invalid' });
+const whole = (min, max) => (v) => (Number.isInteger(v) && v >= min && v <= max ? { value: v } : { error: 'out_of_range' });
+// Same limits as the checks in database/migrations/001, which has the final say.
+const SETTING_RULES = {
+  nameEn: textSetting(120, { required: true }),
+  nameMs: textSetting(120, { required: true }),
+  descriptionEn: textSetting(1000),
+  descriptionMs: textSetting(1000),
+  location: textSetting(200),
+  source: textSetting(300),
+  contactEmail: (v) => {
+    const r = textSetting(200, { empty: null })(v);
+    return r.value && !EMAIL_RE.test(r.value) ? { error: 'invalid_email' } : r;
+  },
+  contactPhone: textSetting(40, { empty: null }),
+  indoor: flag,
+  courtCount: (v) => (v === null ? { value: null } : whole(1, 50)(v)),
+  existenceConfirmed: flag,
+  detailsConfirmed: flag,
+  active: flag,
+  slotMinutes: (v) => (SLOT_MINUTES.includes(v) ? { value: v } : { error: 'out_of_range' }),
+  maxSlotsPerBooking: whole(1, 4),
+  advanceDays: whole(0, 60),
+  maxActiveBookings: whole(1, 10),
+  cancelCutoffMinutes: whole(0, 7 * 24 * 60),
+};
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// US20: { settings: only what changes, hours: the whole week; a missing day is closed }
+export function validateFacilityUpdate(body) {
+  const fields = {};
+  const settings = {};
+  const input = isObject(body) ? body : {};
+  if (input.settings !== undefined && !isObject(input.settings)) fields.settings = 'invalid';
+  else {
+    for (const [key, value] of Object.entries(input.settings ?? {})) {
+      const result = Object.hasOwn(SETTING_RULES, key) ? SETTING_RULES[key](value) : { error: 'invalid' };
+      if (result.error) fields[key] = result.error;
+      else settings[key] = result.value;
+    }
+  }
+  let hours = null;
+  if (input.hours !== undefined && !Array.isArray(input.hours)) fields.hours = 'invalid';
+  else if (input.hours) {
+    const seen = new Set();
+    hours = input.hours.map((h) => {
+      const day = h?.dayOfWeek;
+      if (!Number.isInteger(day) || day < 0 || day > 6 || seen.has(day)) fields.hours = 'invalid';
+      else if (!TIME_RE.test(h.openTime) || !TIME_RE.test(h.closeTime)) fields[`hours.${day}`] = 'invalid_time';
+      else if (h.closeTime <= h.openTime) fields[`hours.${day}`] = 'end_before_start';
+      seen.add(day);
+      return { dayOfWeek: day, openTime: h?.openTime, closeTime: h?.closeTime };
+    });
+  }
+  return { value: { settings, hours }, fields };
 }
 
 export function validateClosure(body = {}) {

@@ -1,11 +1,13 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations/002_sprint2_bookings.sql. SAMPLE DATA ONLY: it is not
+// database/migrations (002, 003 and 004). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
-import { mapFacility, mapBooking, mapAdminBooking, mapClosure, closureApplies } from './mappers.js';
+import {
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, closureApplies, toDbHours, toDbSettings,
+} from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
 
 const CONTACT = { contact_email: 'pusatkecemerlangansukan.kl@utm.my', contact_phone: '03-2615 4230' };
@@ -22,6 +24,7 @@ const facility = (n, name_en, name_ms, sports, site, indoor, existence_confirmed
   details_confirmed: false,
   image_url: null,
   is_active: true,
+  hours: assumedHours(),
   ...CONTACT,
   ...RULES,
 });
@@ -40,7 +43,8 @@ export function seedFacilities() {
 }
 
 // Assumed hours until confirmed: Mon–Fri 08:00–22:00, Sat–Sun 08:00–19:00.
-const hoursFor = (dow) => ({ open: '08:00', close: dow === 0 || dow === 6 ? '19:00' : '22:00' });
+const assumedHours = () => [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '08:00', close: day === 0 || day === 6 ? '19:00' : '22:00' }));
+const hoursOn = (f, day) => f.hours.find((h) => h.day === day);
 
 const SAMPLE_USERS = [
   { id: 'u-student', email: 'student@graduate.utm.my', full_name: 'Siti Aminah', matric_no: 'A24MJ0001', role: 'student' },
@@ -59,6 +63,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const sessions = new Map(); // access token → { expiresAt, refreshToken }; the fixed test tokens never expire
   const bookings = [];
   const closures = [];
+  const auditLog = [];
   const calls = { signUp: [] };
 
   const userOf = (token) => {
@@ -91,6 +96,17 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     return { ...b, facilities: { name_en, name_ms, cancel_cutoff_minutes } };
   };
   const withName = (b) => mapBooking(withFacility(b));
+
+  const hoursRows = (f) => f.hours.map((h) => ({ day_of_week: h.day, open_time: h.open, close_time: h.close }));
+  const adminView = (f) => mapAdminFacility({ ...f, operating_hours: hoursRows(f) }, activeClosures(), now());
+  const needAdmin = (token) => {
+    const u = need(token);
+    if (u.role !== 'admin') throw new AppError('NOT_ADMIN');
+    return u;
+  };
+  function log(actor, action, facilityId, details) {
+    auditLog.push({ id: auditLog.length + 1, created_at: new Date(now()).toISOString(), actor_id: actor.id, action, facility_id: facilityId, details });
+  }
 
   function insertBooking(userId, f, startMs, endMs) {
     const id = randomUUID();
@@ -163,16 +179,51 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       need(token);
       const f = activeFacility(id);
       if (!f) return null;
-      const operating_hours = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ day_of_week: d, open_time: hoursFor(d).open, close_time: hoursFor(d).close }));
-      return mapFacility({ ...f, operating_hours }, activeClosures(), now());
+      return mapFacility({ ...f, operating_hours: hoursRows(f) }, activeClosures(), now());
+    },
+
+    async listAllFacilities(token) {
+      needAdmin(token);
+      return facilities.map(adminView);
+    },
+
+    async updateFacility(token, id, { settings, hours }) {
+      const u = needAdmin(token);
+      const f = facilities.find((x) => x.id === id);
+      if (!f) throw new AppError('FACILITY_NOT_FOUND');
+      const changes = Object.fromEntries(Object.entries(toDbSettings(settings))
+        .filter(([column, value]) => f[column] !== value).map(([column, value]) => [column, [f[column], value]]));
+      const newHours = hours ? toDbHours(hours).sort((a, b) => a.day - b.day) : f.hours;
+      const oldHours = f.hours;
+      const hoursChanged = JSON.stringify(newHours) !== JSON.stringify(oldHours);
+      if (!Object.keys(changes).length && !hoursChanged) return { facility: adminView(f), affectedBookings: 0 };
+      const hiding = f.is_active && changes.is_active?.[1] === false;
+      for (const [column, [, value]] of Object.entries(changes)) f[column] = value;
+      f.hours = newHours;
+      const fits = (b) => {
+        const s = klParts(Date.parse(b.start));
+        const h = hoursOn(f, s.dow);
+        return f.is_active && h && s.minutes >= toMinutes(h.open) && klParts(Date.parse(b.end)).minutes <= toMinutes(h.close);
+      };
+      const affected = hoursChanged || hiding
+        ? bookings.filter((b) => b.facility_id === f.id && b.status === 'confirmed' && Date.parse(b.start) > now() && !fits(b)).length : 0;
+      log(u, 'facility.updated', f.id, { changes, affected, ...(hoursChanged ? { hours: [oldHours, newHours] } : {}) });
+      return { facility: adminView(f), affectedBookings: affected };
+    },
+
+    async listAuditLog(token, { before, limit }) {
+      needAdmin(token);
+      return auditLog.filter((e) => !before || e.id < before).reverse().slice(0, limit)
+        .map((e) => mapAuditEntry({ ...e, actor: users.get(e.actor_id), facilities: facilities.find((f) => f.id === e.facility_id) }));
     },
 
     async getAvailability(token, facilityId, date) {
       const u = need(token);
       const f = activeFacility(facilityId);
       if (!f) throw new AppError('FACILITY_NOT_FOUND');
-      const h = hoursFor(dayOfWeek(date));
+      const h = hoursOn(f, dayOfWeek(date));
       const slots = [];
+      if (!h) return slots;
       for (let m = toMinutes(h.open); m + f.slot_minutes <= toMinutes(h.close); m += f.slot_minutes) {
         const s = klToUtc(date, m);
         const e = s + f.slot_minutes * 60000;
@@ -204,9 +255,9 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       const ls = klParts(s);
       const le = klParts(e);
       if (ls.date > addDays(klDate(now()), f.advance_days)) throw new AppError('BEYOND_WINDOW');
-      const h = hoursFor(ls.dow);
-      const endMinutes = le.date === ls.date ? le.minutes : (le.minutes === 0 ? 1440 : Infinity);
-      if (ls.minutes < toMinutes(h.open) || endMinutes > toMinutes(h.close)) throw new AppError('OUTSIDE_HOURS');
+      const h = hoursOn(f, ls.dow);
+      const endMinutes = le.date === ls.date ? le.minutes : Infinity;
+      if (!h || ls.minutes < toMinutes(h.open) || endMinutes > toMinutes(h.close)) throw new AppError('OUTSIDE_HOURS');
       if (ls.seconds !== 0 || (ls.minutes - toMinutes(h.open)) % f.slot_minutes !== 0) throw new AppError('NOT_ALIGNED');
       if (activeClosures().some((c) => closureApplies(c, f) && overlaps(s, e, Date.parse(c.start), Date.parse(c.end)))) {
         throw new AppError('FACILITY_CLOSED');
@@ -225,8 +276,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     },
 
     async listDayBookings(token, { from, to, facilityId }) {
-      const u = need(token);
-      if (u.role !== 'admin') throw new AppError('NOT_ADMIN');
+      needAdmin(token);
       return bookings
         .filter((b) => b.status === 'confirmed' && (!facilityId || b.facility_id === facilityId)
           && overlaps(Date.parse(b.start), Date.parse(b.end), Date.parse(from), Date.parse(to)))
@@ -247,6 +297,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
         if (Date.parse(b.start) - now() < f.cancel_cutoff_minutes * 60000) throw new AppError('TOO_LATE_TO_CANCEL');
       }
       Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: u.id, cancel_reason: reason || null });
+      if (b.user_id !== u.id) log(u, 'booking.cancelled', b.facility_id, { reference: b.reference, start: b.start, reason });
       return withName(b);
     },
 
@@ -256,8 +307,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     },
 
     async createClosure(token, { scope, facilityId, start, end, reasonCategory, note }) {
-      const u = need(token);
-      if (u.role !== 'admin') throw new AppError('NOT_ADMIN');
+      const u = needAdmin(token);
       if (Date.parse(end) <= Date.parse(start)) throw new AppError('INVALID_RANGE');
       if (scope === 'facility' && !facilities.some((f) => f.id === facilityId)) throw new AppError('FACILITY_NOT_FOUND');
       const c = {
@@ -276,15 +326,16 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
           cancelledCount += 1;
         }
       }
+      log(u, 'closure.created', c.facility_id, { scope, reasonCategory, note: c.note, start, end, cancelled: cancelledCount });
       return { closureId: c.id, cancelledCount };
     },
 
     async liftClosure(token, id) {
-      const u = need(token);
-      if (u.role !== 'admin') throw new AppError('NOT_ADMIN');
+      const u = needAdmin(token);
       const c = closures.find((x) => x.id === id && x.active);
       if (!c) throw new AppError('CLOSURE_NOT_FOUND');
       c.active = false;
+      log(u, 'closure.lifted', c.facility_id, { scope: c.scope, reasonCategory: c.reason_category, start: c.start, end: c.end });
       return mapClosure(c);
     },
   };

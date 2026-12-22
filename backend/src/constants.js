@@ -3,6 +3,16 @@ export const SITES = ['utmkl_campus', 'kolej_siswa_jaya'];
 export const ROLES = ['student', 'staff', 'admin'];
 export const CLOSURE_SCOPES = ['facility', 'outdoor', 'all'];
 export const CLOSURE_REASONS = ['haze', 'maintenance', 'event', 'public_holiday', 'exam_week', 'other'];
+export const SLOT_MINUTES = [30, 60, 90, 120];
+// US20: facility settings an admin can edit → database column.
+export const SETTING_COLUMNS = {
+  nameEn: 'name_en', nameMs: 'name_ms', descriptionEn: 'description_en', descriptionMs: 'description_ms',
+  location: 'location', source: 'source', contactEmail: 'contact_email', contactPhone: 'contact_phone',
+  indoor: 'indoor', courtCount: 'court_count', existenceConfirmed: 'existence_confirmed',
+  detailsConfirmed: 'details_confirmed', active: 'is_active', slotMinutes: 'slot_minutes',
+  maxSlotsPerBooking: 'max_slots_per_booking', advanceDays: 'advance_days',
+  maxActiveBookings: 'max_active_bookings', cancelCutoffMinutes: 'cancel_cutoff_minutes',
+};
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

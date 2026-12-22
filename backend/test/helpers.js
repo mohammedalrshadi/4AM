@@ -18,6 +18,7 @@ export function setup(opts = {}) {
   const as = (token) => ({
     get: (url) => request(app).get(url).set('Authorization', `Bearer ${token}`),
     post: (url, body) => request(app).post(url).set('Authorization', `Bearer ${token}`).send(body ?? {}),
+    patch: (url, body) => request(app).patch(url).set('Authorization', `Bearer ${token}`).send(body ?? {}),
   });
   return { app, services, clock, as, req: () => request(app) };
 }

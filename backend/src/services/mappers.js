@@ -1,3 +1,5 @@
+import { SETTING_COLUMNS } from '../constants.js';
+
 const hhmm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
 
 export function closureApplies(closure, facility) {
@@ -44,6 +46,36 @@ export function mapFacility(row, closures = [], now = Date.now()) {
       .sort((a, b) => a.dayOfWeek - b.dayOfWeek);
   }
   return facility;
+}
+
+// US20: adds what only admins see.
+export const mapAdminFacility = (row, closures, now) => ({ ...mapFacility(row, closures, now), active: row.is_active });
+
+// The hours format shared by update_facility and the audit log.
+export const toDbHours = (hours) => hours.map((h) => ({ day: h.dayOfWeek, open: h.openTime, close: h.closeTime }));
+const fromDbHours = (hours) => hours.map((h) => ({ dayOfWeek: h.day, openTime: h.open, closeTime: h.close }));
+
+export const toDbSettings = (settings) =>
+  Object.fromEntries(Object.entries(settings).map(([key, value]) => [SETTING_COLUMNS[key], value]));
+
+// US21. Names are null when the account was deleted, or when the change was
+// made outside the app (Supabase SQL editor).
+export function mapAuditEntry(row) {
+  const { changes, hours, ...details } = row.details;
+  if (changes) {
+    details.changes = Object.entries(SETTING_COLUMNS).filter(([, column]) => changes[column])
+      .map(([field, column]) => ({ field, from: changes[column][0], to: changes[column][1] }));
+  }
+  if (hours) details.hours = { from: fromDbHours(hours[0]), to: fromDbHours(hours[1]) };
+  return {
+    id: row.id,
+    at: row.created_at,
+    action: row.action,
+    actorName: row.actor?.full_name ?? null,
+    subjectName: row.subject?.full_name ?? null,
+    facilityName: row.facilities ? { en: row.facilities.name_en, ms: row.facilities.name_ms } : null,
+    details,
+  };
 }
 
 export function mapBooking(row) {
