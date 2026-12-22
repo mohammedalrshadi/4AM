@@ -56,8 +56,8 @@ test('FR3.1 availability lists every slot in KL time with a text status', async 
   assert.equal(res.body.slots.length, 14); // Thursday 08:00–22:00
   assert.equal(res.body.slots[0].start, '2026-12-17T00:00:00.000Z'); // 08:00 +08
   const byHour = Object.fromEntries(res.body.slots.map((s) => [new Date(Date.parse(s.start) + 8 * 3600e3).getUTCHours(), s]));
+  assert.equal(byHour[17].status, 'booked');
   assert.equal(byHour[18].status, 'booked');
-  assert.equal(byHour[19].status, 'booked');
   assert.equal(byHour[10].status, 'available');
   assert.equal(byHour[18].holderName, null, 'FR3.5 holder hidden from students');
 });

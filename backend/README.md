@@ -19,6 +19,8 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 |---|---|---|---|
 | POST | `/api/auth/register` | anyone | UTM email only; role from domain; optional matric; privacy consent |
 | POST | `/api/auth/login` | anyone | session + user, or 401 with one generic message |
+| POST | `/api/auth/refresh` | anyone | `{ refreshToken }` → new session, or 401 when it can't be renewed |
+| POST | `/api/auth/logout` | signed in | ends this device's session |
 | GET | `/api/auth/me` | signed in | current user |
 | GET | `/api/facilities?sport=&site=&indoor=&q=` | signed in | directory with Open/Closed status |
 | GET | `/api/facilities/:id` | signed in | detail, rules, hours |
@@ -30,6 +32,7 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | POST | `/api/closures` | admin | close a facility, all outdoor facilities, or all; cancels affected bookings |
 | POST | `/api/closures/:id/lift` | admin | reopen |
 | GET | `/api/admin/status` | admin | admin check (TC05) |
+| GET | `/api/admin/bookings?date=YYYY-MM-DD&facilityId=` | admin | one day's confirmed bookings with the holder's name and email (US14) |
 
 Errors always look like `{ "code": "SLOT_TAKEN", "error": "English message", "errorMs": "Mesej Bahasa Melayu" }` (`src/messages.js`).
 
@@ -37,4 +40,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 33 API tests with a fixed clock against the mock services.
+`npm test` runs 43 API tests with a fixed clock against the mock services.

@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
-import { mapFacility, mapBooking, mapClosure, closureApplies } from './mappers.js';
+import { mapFacility, mapBooking, mapAdminBooking, mapClosure, closureApplies } from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
 
 const CONTACT = { contact_email: 'pusatkecemerlangansukan.kl@utm.my', contact_phone: '03-2615 4230' };
@@ -56,11 +56,27 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const tokens = new Map([
     ['student-token', 'u-student'], ['student2-token', 'u-student2'], ['staff-token', 'u-staff'], ['admin-token', 'u-admin'],
   ]);
+  const sessions = new Map(); // access token → { expiresAt, refreshToken }; the fixed test tokens never expire
   const bookings = [];
   const closures = [];
   const calls = { signUp: [] };
 
-  const userOf = (token) => users.get(tokens.get(token));
+  const userOf = (token) => {
+    const s = sessions.get(token);
+    return s && s.expiresAt * 1000 <= now() ? undefined : users.get(tokens.get(token));
+  };
+  // Like Supabase: a one-hour access token plus a refresh token that works once.
+  function startSession(userId) {
+    const accessToken = `tok-${randomUUID()}`;
+    const session = { accessToken, refreshToken: `ref-${randomUUID()}`, expiresAt: Math.floor(now() / 1000) + 3600, userId };
+    tokens.set(accessToken, userId);
+    sessions.set(accessToken, session);
+    return session;
+  }
+  function endSession(accessToken) {
+    tokens.delete(accessToken);
+    sessions.delete(accessToken);
+  }
   const need = (token) => {
     const u = userOf(token);
     if (!u) throw new AppError('AUTH_REQUIRED');
@@ -70,10 +86,11 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const activeClosures = () => closures.filter((c) => c.active && Date.parse(c.end) > now());
   const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
   const reference = (id) => `4S-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-  const withName = (b) => {
-    const f = facilities.find((x) => x.id === b.facility_id);
-    return mapBooking({ ...b, facilities: { name_en: f.name_en, name_ms: f.name_ms } });
+  const withFacility = (b) => {
+    const { name_en, name_ms, cancel_cutoff_minutes } = facilities.find((x) => x.id === b.facility_id);
+    return { ...b, facilities: { name_en, name_ms, cancel_cutoff_minutes } };
   };
+  const withName = (b) => mapBooking(withFacility(b));
 
   function insertBooking(userId, f, startMs, endMs) {
     const id = randomUUID();
@@ -98,17 +115,24 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       if ([...users.values()].some((u) => u.email === email)) throw new AppError('EMAIL_TAKEN');
       const id = randomUUID();
       users.set(id, { id, email, password, full_name: fullName, matric_no: role === 'student' ? matricNo : null, role, preferred_language: preferredLanguage });
-      const token = `tok-${randomUUID()}`;
-      tokens.set(token, id);
-      return { userId: id, session: { accessToken: token, expiresAt: Math.floor(now() / 1000) + 3600, userId: id } };
+      return { userId: id, session: startSession(id) };
     },
 
     async signIn({ email, password }) {
       const u = [...users.values()].find((x) => x.email === email && x.password === password);
       if (!u) return null;
-      const token = `tok-${randomUUID()}`;
-      tokens.set(token, u.id);
-      return { accessToken: token, expiresAt: Math.floor(now() / 1000) + 3600, userId: u.id };
+      return startSession(u.id);
+    },
+
+    async refreshSession(refreshToken) {
+      const old = [...sessions.values()].find((s) => s.refreshToken === refreshToken);
+      if (!old) return null;
+      endSession(old.accessToken);
+      return startSession(old.userId);
+    },
+
+    async signOut(token) {
+      endSession(token);
     },
 
     async getUserFromToken(token) {
@@ -200,6 +224,15 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       return bookings.filter((b) => b.user_id === u.id).map(withName);
     },
 
+    async listDayBookings(token, { from, to, facilityId }) {
+      const u = need(token);
+      if (u.role !== 'admin') throw new AppError('NOT_ADMIN');
+      return bookings
+        .filter((b) => b.status === 'confirmed' && (!facilityId || b.facility_id === facilityId)
+          && overlaps(Date.parse(b.start), Date.parse(b.end), Date.parse(from), Date.parse(to)))
+        .map((b) => mapAdminBooking({ ...withFacility(b), holder: users.get(b.user_id) }));
+    },
+
     async cancelBooking(token, id, reason) {
       const u = need(token);
       const b = bookings.find((x) => x.id === id);
@@ -256,12 +289,13 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     },
   };
 
-  // Demo data for `npm run dev:mock`: another student's bookings tomorrow.
+  // Demo data for `npm run dev:mock`: other people's bookings tomorrow. Every
+  // one ends by 19:00, when courts close at weekends, so each day looks the same.
   if (sampleBookings) {
     const tomorrow = addDays(klDate(now()), 1);
     const futsal = facilities[1];
     const court = facilities[2];
-    insertBooking('u-student2', futsal, klToUtc(tomorrow, 18 * 60), klToUtc(tomorrow, 20 * 60));
+    insertBooking('u-student2', futsal, klToUtc(tomorrow, 17 * 60), klToUtc(tomorrow, 19 * 60));
     insertBooking('u-staff', futsal, klToUtc(tomorrow, 9 * 60), klToUtc(tomorrow, 10 * 60));
     insertBooking('u-student2', court, klToUtc(tomorrow, 17 * 60), klToUtc(tomorrow, 18 * 60));
   }

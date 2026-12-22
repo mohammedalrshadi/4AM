@@ -1,6 +1,15 @@
+import { DATE_RE } from './constants.js';
+
 // Malaysia is UTC+8 all year (no daylight saving), so local Kuala Lumpur
 // time is a fixed offset from UTC (FR3.4).
 const OFFSET_MS = 8 * 60 * 60 * 1000;
+
+// A real calendar date: '2026-02-30' has the right shape but is refused.
+export function isDate(date) {
+  if (!DATE_RE.test(date)) return false;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === date;
+}
 
 export function klDate(ms = Date.now()) {
   return new Date(ms + OFFSET_MS).toISOString().slice(0, 10);

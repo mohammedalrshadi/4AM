@@ -1,12 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
-import { mapFacility, mapBooking, mapClosure, parseRange } from './mappers.js';
+import { mapFacility, mapBooking, mapAdminBooking, mapClosure, parseRange } from './mappers.js';
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 const FACILITY_COLUMNS = 'id, name_en, name_ms, sports, site, location, description_en, description_ms, indoor, court_count, managing_unit, contact_email, contact_phone, source, existence_confirmed, details_confirmed, slot_minutes, max_slots_per_booking, advance_days, max_active_bookings, cancel_cutoff_minutes, image_url';
+const BOOKING_COLUMNS = '*, facilities(name_en, name_ms, cancel_cutoff_minutes)';
 
 function mapSession(session) {
-  return { accessToken: session.access_token, expiresAt: session.expires_at, userId: session.user.id };
+  return { accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: session.expires_at, userId: session.user.id };
 }
 
 // Database functions raise their error code as the message (e.g. SLOT_TAKEN).
@@ -42,7 +43,7 @@ export function createSupabaseServices({ url, anonKey }) {
       });
       if (error) {
         if (/already/i.test(error.message)) throw new AppError('EMAIL_TAKEN');
-        if (/domain|hook|not allowed/i.test(error.message)) throw new AppError('EMAIL_DOMAIN_NOT_ALLOWED');
+        if (/domain|hook|not allowed|only utm email/i.test(error.message)) throw new AppError('EMAIL_DOMAIN_NOT_ALLOWED');
         throw error;
       }
       return { userId: data.user?.id, session: data.session ? mapSession(data.session) : null };
@@ -56,6 +57,23 @@ export function createSupabaseServices({ url, anonKey }) {
         throw error;
       }
       return mapSession(data.session);
+    },
+
+    async refreshSession(refreshToken) {
+      // A new client each time: a shared one gives every caller the refresh
+      // already in flight, which could hand one user another user's session.
+      const { data, error } = await createClient(url, anonKey, clientOptions).auth.refreshSession({ refresh_token: refreshToken });
+      if (error) {
+        if (error.status >= 400 && error.status < 500 && error.status !== 429) return null; // used, revoked or unknown
+        throw error;
+      }
+      return data.session ? mapSession(data.session) : null;
+    },
+
+    async signOut(token) {
+      // Sends the user's own token; no service-role key is involved.
+      const { error } = await base.auth.admin.signOut(token, 'local');
+      if (error) throw error;
     },
 
     async getUserFromToken(token) {
@@ -116,16 +134,27 @@ export function createSupabaseServices({ url, anonKey }) {
       const { data, error } = await db.rpc('create_booking', { p_facility: facilityId, p_start: start, p_slots: slots });
       if (error) throw rpcError(error);
       const { data: row, error: e2 } = await db.from('bookings')
-        .select('*, facilities(name_en, name_ms)').eq('id', data.id).single();
+        .select(BOOKING_COLUMNS).eq('id', data.id).single();
       if (e2) throw e2;
       return mapBooking(withRange(row, 'slot'));
     },
 
     async listMyBookings(token, userId) {
       const { data, error } = await asUser(token).from('bookings')
-        .select('*, facilities(name_en, name_ms)').eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
+        .select(BOOKING_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
       if (error) throw error;
       return data.map((row) => mapBooking(withRange(row, 'slot')));
+    },
+
+    // Row-Level Security lets only admins read other people's bookings and profiles.
+    async listDayBookings(token, { from, to, facilityId }) {
+      let query = asUser(token).from('bookings')
+        .select(`${BOOKING_COLUMNS}, holder:profiles!bookings_user_id_fkey(full_name, email)`)
+        .eq('status', 'confirmed').overlaps('slot', `[${from},${to})`);
+      if (facilityId) query = query.eq('facility_id', facilityId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data.map((row) => mapAdminBooking(withRange(row, 'slot')));
     },
 
     async cancelBooking(token, id, reason) {
@@ -133,7 +162,7 @@ export function createSupabaseServices({ url, anonKey }) {
       const { error } = await db.rpc('cancel_booking', { p_booking: id, p_reason: reason });
       if (error) throw rpcError(error);
       const { data: row, error: e2 } = await db.from('bookings')
-        .select('*, facilities(name_en, name_ms)').eq('id', id).single();
+        .select(BOOKING_COLUMNS).eq('id', id).single();
       if (e2) throw e2;
       return mapBooking(withRange(row, 'slot'));
     },

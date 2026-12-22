@@ -5,7 +5,7 @@ import { errorBody } from '../messages.js';
 import { AppError } from '../errors.js';
 import { toUserDto } from '../dto.js';
 
-// F1: POST /register, POST /login, GET /me (FB-25)
+// F1: POST /register, /login, /refresh, /logout and GET /me (FB-25)
 export function authRouter(services) {
   const router = Router();
 
@@ -30,6 +30,21 @@ export function authRouter(services) {
     const profile = await services.getProfile(session.accessToken, session.userId);
     if (!profile) throw new AppError('NO_PROFILE');
     res.json({ session, user: toUserDto(profile) });
+  });
+
+  // US05: access tokens last about an hour. The app swaps its refresh token for
+  // a new session, so nobody is signed out in the middle of a booking.
+  router.post('/refresh', async (req, res) => {
+    const refreshToken = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : '';
+    const session = refreshToken ? await services.refreshSession(refreshToken) : null;
+    if (!session) throw new AppError('SESSION_EXPIRED');
+    res.json({ session });
+  });
+
+  // Ends this device's session, so its refresh token stops working too.
+  router.post('/logout', requireAuth(services), async (req, res) => {
+    await services.signOut(req.auth.token);
+    res.json({ ok: true });
   });
 
   router.get('/me', requireAuth(services), (req, res) => {
