@@ -21,15 +21,16 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 | `/facilities/:id` | Detail: rules, hours, managing unit, source | F2 |
 | `/facilities/:id/book` | Live calendar: pick a date (today … +7) and up to 2 consecutive slots | F3, F4 |
 | `/my-bookings` | Upcoming and past bookings, cancel | F4 |
-| `/admin` | Haze / maintenance closures (admins only) | F7 (early) |
+| `/admin` | Haze / maintenance closures; cancel a single booking with a reason (admins only) | F7 (early), US14 |
 
 - **Language:** EN/BM switch in the navigation bar, remembered on the device.
+- **Session:** renewed automatically before it expires (`src/lib/session.js`), so users stay signed in until they sign out.
 - **Time:** every time is shown in Malaysia time (MYT, UTC+8), whatever the device's time zone.
-- **Live updates:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, the calendar listens to Supabase Realtime. Without them, or if the connection drops, it refreshes every 10–30 seconds.
+- **Live updates:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, the calendar listens to Supabase Realtime. Without them, or if the connection drops, it refreshes every 10 seconds.
 
 ## Tests and build
 
 ```bash
-npm test          # 19 tests: validation, Malaysia time, BM/EN completeness
+npm test          # 29 tests: validation, session renewal, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```

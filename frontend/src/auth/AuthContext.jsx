@@ -1,47 +1,61 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiFetch, setUnauthorizedHandler } from '../api.js';
+import { apiFetch, sessionStore } from '../api.js';
+import { REFRESH_EARLY_MS, STORAGE_KEY } from '../lib/session.js';
 
-const STORAGE_KEY = '4sport.session';
 const AuthContext = createContext(null);
 
-function readStoredSession() {
-  try {
-    const session = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (session?.accessToken && session.expiresAt * 1000 > Date.now()) return session;
-  } catch {
-    /* ignore a corrupt entry */
-  }
-  localStorage.removeItem(STORAGE_KEY);
-  return null;
-}
-
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(readStoredSession);
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(session));
+  const [session, setSession] = useState(sessionStore.get);
+  const [account, setAccount] = useState(null); // { userId, user }
+  const [failedFor, setFailedFor] = useState(null); // user id whose profile could not be loaded
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setSession(null);
-    setUser(null);
+  // Follow renewals and sign-outs, including those made in another tab.
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === STORAGE_KEY || e.key === null) setSession(sessionStore.get()); };
+    window.addEventListener('storage', onStorage);
+    const unsubscribe = sessionStore.subscribe(setSession);
+    return () => { window.removeEventListener('storage', onStorage); unsubscribe(); };
   }, []);
 
-  useEffect(() => setUnauthorizedHandler(logout), [logout]);
+  const token = session?.accessToken;
+  const userId = session?.userId;
+  const user = account && account.userId === userId ? account.user : null;
+  const loading = Boolean(userId && !user && failedFor !== userId);
 
   // US05: restore the signed-in user after a page reload.
   useEffect(() => {
-    if (!session || user) return;
-    apiFetch('/api/auth/me', { token: session.accessToken })
-      .then((data) => setUser(data.user))
-      .catch(() => logout())
-      .finally(() => setLoading(false));
-  }, [session, user, logout]);
+    if (!userId || user) return undefined;
+    let ignore = false;
+    setFailedFor(null);
+    apiFetch('/api/auth/me', { token: sessionStore.get()?.accessToken })
+      .then((data) => !ignore && setAccount({ userId, user: data.user }))
+      // A network fault keeps the stored session, so reloading the page recovers.
+      .catch((err) => {
+        if (ignore) return;
+        if (err.status === 401 || err.status === 403) sessionStore.set(null);
+        else setFailedFor(userId);
+      });
+    return () => { ignore = true; };
+  }, [userId, user]);
+
+  // Renew on time even when the page makes no requests, so live updates carry on.
+  useEffect(() => {
+    if (!session?.refreshToken) return undefined;
+    const wait = Math.max(session.expiresAt * 1000 - Date.now() - REFRESH_EARLY_MS, 0) + 1000;
+    const id = setTimeout(() => sessionStore.fresh().catch(() => { /* the next request tries again */ }), wait);
+    return () => clearTimeout(id);
+  }, [session]);
 
   const startSession = useCallback((newSession, newUser) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
-    setSession(newSession);
-    setUser(newUser);
-    setLoading(false);
+    setAccount({ userId: newSession.userId, user: newUser });
+    sessionStore.set(newSession);
+  }, []);
+
+  const logout = useCallback(() => {
+    const current = sessionStore.get()?.accessToken;
+    sessionStore.set(null);
+    // Also end it on the server. Signing out here works even if that fails.
+    if (current) apiFetch('/api/auth/logout', { method: 'POST', token: current, renew: false }).catch(() => {});
   }, []);
 
   const login = useCallback(async (email, password) => {
@@ -57,15 +71,15 @@ export function AuthProvider({ children }) {
       body: { fullName, matricNo, email, password, acceptPrivacy, preferredLanguage },
     });
     if (data.session) {
-      const me = await apiFetch('/api/auth/me', { token: data.session.accessToken });
+      const me = await apiFetch('/api/auth/me', { token: data.session.accessToken, renew: false });
       startSession(data.session, me.user);
     }
     return data;
   }, [startSession]);
 
   const value = useMemo(
-    () => ({ user, token: session?.accessToken, loading, login, register, logout }),
-    [user, session, loading, login, register, logout],
+    () => ({ user, token, loading, login, register, logout }),
+    [user, token, loading, login, register, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

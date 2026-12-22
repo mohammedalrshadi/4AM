@@ -41,9 +41,13 @@ export function BookPage() {
       .catch(setLoadError);
   }, [id, date, token]);
 
+  // Only a new facility or date clears the selection; a renewed session doesn't.
   useEffect(() => {
     setSlots(null);
     setSelected([]);
+  }, [id, date]);
+
+  useEffect(() => {
     loadSlots();
     return watchFacility(id, token, { onChange: loadSlots, onMode: setMode, pollSeconds: POLL_SECONDS });
   }, [id, token, loadSlots]);
@@ -93,7 +97,7 @@ export function BookPage() {
   };
 
   const chosen = selected.map((s) => slots?.find((x) => x.start === s)).filter(Boolean);
-  const modeText = mode === 'live' ? t('cal.live') : mode === 'paused' ? t('cal.paused', { n: 30 }) : t('cal.polling', { n: POLL_SECONDS });
+  const modeText = mode === 'live' ? t('cal.live') : mode === 'paused' ? t('cal.paused', { n: POLL_SECONDS }) : t('cal.polling', { n: POLL_SECONDS });
 
   return (
     <section>

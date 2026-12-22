@@ -1,3 +1,5 @@
+import { createSessionStore } from './lib/session.js';
+
 const BASE_URL = import.meta.env.VITE_API_URL || '';
 
 export class ApiError extends Error {
@@ -10,10 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-let onUnauthorized = () => {};
-export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
-
-export async function apiFetch(path, { method = 'GET', body, token } = {}) {
+async function request(path, { method = 'GET', body, token } = {}) {
   let res;
   try {
     res = await fetch(`${BASE_URL}${path}`, {
@@ -28,9 +27,32 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
     throw new ApiError(0, {});
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401 && token) onUnauthorized();
-    throw new ApiError(res.status, data);
-  }
+  if (!res.ok) throw new ApiError(res.status, data);
   return data;
+}
+
+export const sessionStore = createSessionStore({
+  storage: localStorage,
+  renew: async (refreshToken) => (await request('/api/auth/refresh', { method: 'POST', body: { refreshToken } })).session,
+  lock: navigator.locks ? (fn) => navigator.locks.request('4sport.session', fn) : undefined,
+});
+
+// With a `token`, the request uses the newest session, renews it when it has
+// expired (US05), and signs the user out only when it can't be renewed.
+// `renew: false` sends exactly the token given.
+export async function apiFetch(path, { renew = true, ...options } = {}) {
+  if (!options.token || !renew) return request(path, options);
+  const session = await sessionStore.fresh();
+  const token = session?.accessToken ?? options.token;
+  try {
+    return await request(path, { ...options, token });
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    const renewed = await sessionStore.fresh(token);
+    if (!renewed) {
+      sessionStore.set(null);
+      throw err;
+    }
+    return request(path, { ...options, token: renewed.accessToken });
+  }
 }

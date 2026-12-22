@@ -4,6 +4,7 @@ import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { formatDate, formatTime } from '../lib/time.js';
+import { cancelDeadline } from '../lib/bookings.js';
 
 // F4: My Bookings, split into upcoming and past (FR4.7), with cancellation (FR4.5).
 export function MyBookingsPage() {
@@ -49,6 +50,7 @@ export function MyBookingsPage() {
                   <h3>{pick(b.facilityName)}</h3>
                   <p>{when(b)}</p>
                   <p className="muted small">{t('my.ref')} {b.reference} · <span className="status-tag open">{t('status.confirmed')}</span></p>
+                  <p className="muted small">{t('my.cutoff', { date: formatDate(cancelDeadline(b), lang), time: formatTime(cancelDeadline(b), lang) })}</p>
                 </div>
                 {confirming === b.id ? (
                   <div className="confirm-box" role="alertdialog" aria-label={t('my.cancelConfirm')}>
@@ -62,7 +64,6 @@ export function MyBookingsPage() {
               </li>
             ))}
           </ul>
-          {data.upcoming.length > 0 && <p className="muted small">{t('my.cutoff', { n: 2 })}</p>}
 
           <h2>{t('my.past')}</h2>
           {data.past.length === 0 && <p className="muted">{t('my.nonePast')}</p>}

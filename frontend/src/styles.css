@@ -142,11 +142,14 @@ a { color: var(--green); }
 .booking-list.past .booking-card { opacity: 0.9; }
 .confirm-box { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; background: var(--red-bg); padding: 0.6rem 0.8rem; border-radius: 10px; }
 .confirm-box p { margin: 0; font-weight: 600; }
+.confirm-box label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+.confirm-box input { padding: 0.6rem 0.75rem; border: 1px solid #a9b3a7; border-radius: 8px; font: inherit; background: #fff; min-height: 44px; }
 
 /* Admin */
 .admin-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: end; padding: 1.5rem; }
 .admin-form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
 .admin-form .wide { grid-column: 1 / -1; }
+.admin-bookings { margin-top: 2.5rem; }
 
 @media (max-width: 760px) {
   .detail-grid, .admin-form { grid-template-columns: 1fr; }

@@ -2,17 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
+import { AdminBookings } from '../components/AdminBookings.jsx';
 import { formatDate, formatTime, isoToLocalInput, localInputToIso } from '../lib/time.js';
 
 const REASONS = ['haze', 'maintenance', 'event', 'public_holiday', 'exam_week', 'other'];
 
 // Admin closures: haze (Pekeliling Pentadbiran Bil. 54/2026), maintenance, events.
-// Closing cancels the confirmed bookings it covers. Full dashboard: Sprint 3 (F7).
+// Closing cancels the confirmed bookings it covers. Below them, one day's
+// bookings for cancelling a single one (US14). Full dashboard: Sprint 3 (F7).
 export function AdminPage() {
   const { token } = useAuth();
   const { t, pick, lang, apiMessage } = useI18n();
   const [facilities, setFacilities] = useState([]);
   const [closures, setClosures] = useState([]);
+  const [closuresSaved, setClosuresSaved] = useState(0);
   const nextHour = new Date(Math.ceil(Date.now() / 3600000) * 3600000).toISOString();
   const [form, setForm] = useState({
     scope: 'outdoor', facilityId: '', start: isoToLocalInput(nextHour),
@@ -43,6 +46,7 @@ export function AdminPage() {
         body: { ...form, facilityId: form.scope === 'facility' ? form.facilityId : null, start: localInputToIso(form.start), end: localInputToIso(form.end) },
       });
       setMessage({ ok: t('admin.created', { n: d.cancelledCount }) });
+      setClosuresSaved((n) => n + 1);
       load();
     } catch (err) {
       setErrors(err.fields || {});
@@ -64,6 +68,7 @@ export function AdminPage() {
   return (
     <section>
       <h1>{t('admin.title')}</h1>
+      <h2>{t('admin.closures')}</h2>
       <p className="muted">{t('admin.intro')}</p>
       <form className="panel admin-form" onSubmit={submit} noValidate>
         <label>{t('admin.scope')}
@@ -109,6 +114,8 @@ export function AdminPage() {
           </li>
         ))}
       </ul>
+
+      <AdminBookings facilities={facilities} version={closuresSaved} />
     </section>
   );
 }
