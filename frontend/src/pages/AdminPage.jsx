@@ -3,13 +3,14 @@ import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { AdminBookings } from '../components/AdminBookings.jsx';
+import { AdminNav } from '../components/AdminNav.jsx';
 import { formatDate, formatTime, isoToLocalInput, localInputToIso } from '../lib/time.js';
 
 const REASONS = ['haze', 'maintenance', 'event', 'public_holiday', 'exam_week', 'other'];
 
 // Admin closures: haze (Pekeliling Pentadbiran Bil. 54/2026), maintenance, events.
 // Closing cancels the confirmed bookings it covers. Below them, one day's
-// bookings for cancelling a single one (US14). Full dashboard: Sprint 3 (F7).
+// bookings for cancelling a single one (US14).
 export function AdminPage() {
   const { token } = useAuth();
   const { t, pick, lang, apiMessage } = useI18n();
@@ -67,7 +68,7 @@ export function AdminPage() {
 
   return (
     <section>
-      <h1>{t('admin.title')}</h1>
+      <AdminNav />
       <h2>{t('admin.closures')}</h2>
       <p className="muted">{t('admin.intro')}</p>
       <form className="panel admin-form" onSubmit={submit} noValidate>

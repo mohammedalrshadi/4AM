@@ -150,6 +150,26 @@ a { color: var(--green); }
 .admin-form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
 .admin-form .wide { grid-column: 1 / -1; }
 .admin-bookings { margin-top: 2.5rem; }
+.admin-tabs a, a.secondary { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+.admin-tabs a.active { color: #fff; }
+.settings-form h2 { margin-top: 0; }
+.settings-form fieldset { min-width: 0; border: 0; border-top: 1px solid var(--line); margin: 0; padding: 0.5rem 0 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; align-items: start; }
+.settings-form legend { font-weight: 700; padding: 0.75rem 0 0; }
+.settings-form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+.settings-form input:not([type='checkbox']), .settings-form select, .settings-form textarea { padding: 0.6rem 0.75rem; border: 1px solid #a9b3a7; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; min-height: 44px; width: 100%; }
+.settings-form [aria-invalid='true'] { border-color: var(--red); }
+.settings-form label.check { flex-direction: row; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 400; font-size: 1rem; }
+.settings-form .check input { width: 20px; height: 20px; flex: none; }
+.settings-form .hours-field { display: block; }
+.hours-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 52px; }
+.hours-row .check { width: 8.5rem; }
+.hours-row .times { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; }
+.settings-form .hours-row .times input { flex: 0 1 8.5rem; min-width: 0; padding-inline: 0.5rem; }
+.log-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.log-list > li { padding: 1rem 0; border-top: 1px solid var(--line); }
+.log-list p { margin: 0; }
+.log-list h2 { font-size: 1.05rem; margin: 0.15rem 0 0.35rem; }
+.log-list ul { margin: 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .detail-grid, .admin-form { grid-template-columns: 1fr; }

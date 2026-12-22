@@ -49,7 +49,7 @@ export function FacilityDetailPage() {
         <dl className="facts">
           <dt>{t('fac.location')}</dt><dd>{f.location} · {f.indoor ? t('fac.indoor') : t('fac.outdoor')}</dd>
           <dt>{t('fac.managedBy')}</dt><dd>{f.managingUnit}</dd>
-          <dt>{t('fac.contact')}</dt><dd><a href={`mailto:${f.contact.email}`}>{f.contact.email}</a> · {f.contact.phone}</dd>
+          <dt>{t('fac.contact')}</dt><dd>{f.contact.email && <a href={`mailto:${f.contact.email}`}>{f.contact.email}</a>}{f.contact.email && f.contact.phone && ' · '}{f.contact.phone || (!f.contact.email && '—')}</dd>
           <dt>{t('fac.source')}</dt><dd>{f.source}</dd>
         </dl>
         <div>

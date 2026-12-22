@@ -1,6 +1,6 @@
 # frontend/ — 4Sport React app
 
-Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2)
+Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-38 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -19,9 +19,11 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 | `/privacy` | Bilingual privacy notice | NFR-P2 |
 | `/facilities` | Directory: sport tabs, site, indoor/outdoor, search, Open/Closed, evidence badges | F2 |
 | `/facilities/:id` | Detail: rules, hours, managing unit, source | F2 |
-| `/facilities/:id/book` | Live calendar: pick a date (today … +7) and up to 2 consecutive slots | F3, F4 |
+| `/facilities/:id/book` | Live calendar: pick a date and consecutive slots, within the facility's rules | F3, F4 |
 | `/my-bookings` | Upcoming and past bookings, cancel | F4 |
 | `/admin` | Haze / maintenance closures; cancel a single booking with a reason (admins only) | F7 (early), US14 |
+| `/admin/facilities`, `/admin/facilities/:id` | Edit a facility's details, booking rules and opening hours, or hide it (admins only) | US20 |
+| `/admin/log` | What admins changed, when and why (admins only) | US21 |
 
 - **Language:** EN/BM switch in the navigation bar, remembered on the device.
 - **Session:** renewed automatically before it expires (`src/lib/session.js`), so users stay signed in until they sign out.
@@ -31,6 +33,6 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 ## Tests and build
 
 ```bash
-npm test          # 29 tests: validation, session renewal, Malaysia time, BM/EN completeness
+npm test          # 35 tests: validation, session renewal, facility form, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```
