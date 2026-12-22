@@ -1,7 +1,5 @@
 -- 4Sport database tests. Run with run_tests.sh on a scratch PostgreSQL 15+.
 \set ON_ERROR_STOP 1
--- Supabase grants table privileges to `authenticated`; RLS then decides.
-grant select, insert, update, delete on all tables in schema public to authenticated;
 
 create or replace function pg_temp.ok(cond boolean, label text) returns void language plpgsql as $$
 begin
@@ -77,7 +75,7 @@ select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-0000000000
 select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000002', (select t10 from t) + interval '9 days', 1)$$, 'BEYOND_WINDOW', 'FR4.3 beyond 7-day window');
 select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000002', (select t10 from t) + interval '3 hours', 3)$$, 'TOO_LONG', 'FR4.3 longer than 2 slots');
 select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000003', (select t10 from t) + interval '11 hours', 2)$$, 'OUTSIDE_HOURS', 'FR4.3 booking running past closing time');
-select pg_temp.fails($$insert into bookings (facility_id, user_id, slot) values ('22222222-0000-4000-8000-000000000001', auth.uid(), tstzrange(now() + interval '1 day', now() + interval '25 hours'))$$, 'row-level security', 'NFR-S1 direct insert blocked by RLS');
+select pg_temp.fails($$insert into bookings (facility_id, user_id, slot) values ('22222222-0000-4000-8000-000000000001', auth.uid(), tstzrange(now() + interval '1 day', now() + interval '25 hours'))$$, 'permission denied', 'NFR-S1 bookings cannot be inserted directly');
 
 -- availability: holder hidden from non-admins
 select pg_temp.ok((select status from get_availability('22222222-0000-4000-8000-000000000002', (select (t10 at time zone 'Asia/Kuala_Lumpur')::date from t)) where slot_start = (select t10 from t)) = 'booked', 'FR3.1 slot shows booked for another user');
@@ -116,3 +114,58 @@ select pg_temp.ok((select count(*) from create_booking('22222222-0000-4000-8000-
 select pg_temp.ok((select count(*) from slot_changes) > 0, 'FR3.2 change feed written for realtime');
 reset role;
 select pg_temp.ok((select count(*) from bookings where status = 'confirmed' and facility_id = '22222222-0000-4000-8000-000000000002') = 0, 'Final state: the haze closure left no confirmed futsal bookings');
+
+-- ---------- Sprint 3: permissions (003) ----------
+select pg_temp.ok((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
+  and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+  and has_function_privilege('anon', p.oid, 'execute')) = 0, 'NFR-S1 visitors cannot call any database function');
+select pg_temp.ok((select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+  and has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')) = 0, 'NFR-S1 visitors cannot touch any table');
+select pg_temp.ok((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
+  and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+  and has_function_privilege('authenticated', p.oid, 'execute'))
+  = 'cancel_booking create_booking create_closure get_availability is_admin lift_closure', 'NFR-S1 signed-in users can call only the app''s own functions');
+select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'closures', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'profiles', 'insert, delete, truncate'), 'NFR-S1 bookings, closures and accounts change only through functions');
+set role supabase_auth_admin;
+select pg_temp.ok(public.hook_before_user_created('{"user":{"email":"x@gmail.com"}}') ? 'error'
+  and public.hook_before_user_created('{"user":{"email":"x@utm.my"}}') = '{}'::jsonb, 'FR1.1 Supabase Auth can still run the sign-up hook');
+reset role;
+
+-- ---------- Sprint 3: bookings without a user ----------
+insert into bookings (id, facility_id, user_id, slot) values
+  ('cccccccc-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000004', null,
+   tstzrange((select t10 from t), (select t10 from t) + interval '1 hour'));
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.fails($$select cancel_booking('cccccccc-0000-4000-8000-000000000001')$$, 'BOOKING_NOT_FOUND', 'A user cannot cancel a booking that has no user');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.fails($$select cancel_booking('cccccccc-0000-4000-8000-000000000001')$$, 'REASON_REQUIRED', 'An admin still needs a reason to cancel it');
+reset role;
+
+-- ---------- Sprint 3: deleting an account (US22) ----------
+-- Lee has one upcoming booking (field, tomorrow 10:00); add one from yesterday.
+insert into bookings (id, facility_id, user_id, slot) values
+  ('cccccccc-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002',
+   tstzrange((select t10 from t) - interval '2 days', (select t10 from t) - interval '47 hours'));
+create temp table before_delete as select count(*) as bookings, (select count(*) from closures) as closures from bookings;
+
+delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000002';
+select pg_temp.ok((select count(*) from profiles where id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0, 'US22 the profile is deleted with the account');
+select pg_temp.ok((select status = 'cancelled' and cancel_reason = 'Account deleted' and user_id is null from bookings
+  where facility_id = '22222222-0000-4000-8000-000000000001' and lower(slot) = (select t10 from t)), 'US22 upcoming bookings are cancelled');
+select pg_temp.ok((select status = 'confirmed' and user_id is null from bookings where id = 'cccccccc-0000-4000-8000-000000000002'), 'US22 past bookings are kept without a name');
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select count(*) from create_booking('22222222-0000-4000-8000-000000000001', (select t10 from t), 1)) = 1, 'US22 the freed slot can be booked by someone else');
+reset role;
+delete from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and status = 'confirmed';
+
+-- The admin has cancelled bookings and made closures: this used to block deletion.
+delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000003';
+select pg_temp.ok((select count(*) from profiles where role = 'admin') = 0, 'US22 an admin account with history can be deleted');
+select pg_temp.ok((select count(*) from bookings) = (select bookings from before_delete)
+  and (select count(*) from closures where created_by is null) = (select closures from before_delete), 'US22 no booking or closure history is lost');
+select pg_temp.ok((select count(*) from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001'
+  and cancelled_by is null and cancel_reason like 'Closure: haze%') = 1, 'US22 the user still has the reason after the admin leaves');

@@ -21,3 +21,14 @@ rows=$($PSQL -t -A -c "select count(*) from bookings where facility_id = '222222
 echo "concurrency: $ok succeeded, $taken got SLOT_TAKEN, $rows row(s) stored"
 rm -rf "$tmp"
 [ "$ok" -eq 1 ] && [ "$taken" -eq $((N - 1)) ] && [ "$rows" -eq 1 ] && echo "ok - FR4.1 exactly one of $N concurrent requests wins"
+
+# US22: an account is deleted while its owner's booking is still being saved.
+# The deletion must wait for that booking and then cancel it.
+uid="bbbbbbbb-0000-4000-8000-$(printf '%012d' "$N")"
+FACILITY="22222222-0000-4000-8000-000000000006"
+( $PSQL -q -v ON_ERROR_STOP=1 -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '$uid', true); select reference from create_booking('$FACILITY', $SLOT, 1); select pg_sleep(1.5); commit;" >/dev/null ) &
+sleep 0.5
+$PSQL -q -v ON_ERROR_STOP=1 -c "delete from auth.users where id = '$uid'"
+wait
+left=$($PSQL -t -A -c "select string_agg(status || ' ' || coalesce(user_id::text, 'no user'), ', ') from bookings where facility_id = '$FACILITY'")
+[ "$left" = "cancelled no user" ] && echo "ok - US22 a booking made during account deletion is cancelled too" || { echo "FAIL - US22 deletion race left: $left"; exit 1; }
