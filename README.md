@@ -25,9 +25,9 @@
 | 7 | Screenshots | [`docs/screenshots/`](docs/screenshots/) | From the end-to-end browser run | Mohamed Salaheldin | Done |
 | 8 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | FB-13 to FB-46 | Ahmed Said | In Progress |
 | 9 | Database (Supabase PostgreSQL) | [`database/`](database/) | Schema, Row-Level Security, booking/closure functions, seed, 46 tests + concurrency test | Adnan Ghadhban | Review |
-| 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth, facilities, availability, bookings, closures; 33 tests | Alrashadi Mohammed | Review |
-| 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, directory, live calendar, My Bookings, admin closures; 19 tests | Abdelrahman Abdelkerim | Review |
-| 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 24 browser checks (Playwright) | Mohamed Salaheldin | Done |
+| 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth, facilities, availability, bookings, closures; 43 tests | Alrashadi Mohammed | Review |
+| 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, directory, live calendar, My Bookings, admin closures and booking cancellation; 29 tests | Abdelrahman Abdelkerim | Review |
+| 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 30 browser checks (Playwright) | Mohamed Salaheldin | Done |
 | 13 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
 | 14 | Figma wireframes | *to be added* | FB-27 | Abdelrahman Abdelkerim | To Do |
 | 15 | Deployment (Supabase + Cloudflare) | *Sprint 3* | Singapore Supabase project; Cloudflare Pages + Workers | Adnan Ghadhban | In Progress |
@@ -65,9 +65,9 @@ Sign in with `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my` or
 
 ```bash
 PSQL="psql -h localhost -U postgres" ./database/tests/run_tests.sh   # 46 checks + concurrency
-cd backend && npm test                                                # 33
-cd frontend && npm test                                               # 19
-python3 tests/e2e/run_e2e.py                                          # 24 (needs the demo running)
+cd backend && npm test                                                # 43
+cd frontend && npm test                                               # 29
+python3 tests/e2e/run_e2e.py                                          # 30 (needs the demo running)
 ```
 
 ---

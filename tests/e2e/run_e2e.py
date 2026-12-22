@@ -1,13 +1,14 @@
 # 4Sport end-to-end browser test (Playwright, Chromium).
 # Start the API with sample data (cd backend && npm run dev:mock) and the app (cd frontend && npm run dev),
 # then: pip install playwright && playwright install chromium && python3 tests/e2e/run_e2e.py
-# Saves the screenshots used in the reports to docs/screenshots/.
+# Screenshots go to tests/e2e/screenshots/ (not committed), so a run never changes the ones in
+# submitted reports. To refresh a report's screenshots, set SHOTS_DIR=docs/screenshots.
 import sys, datetime
 from playwright.sync_api import sync_playwright, expect
 import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-S1 = os.path.join(ROOT, "docs", "screenshots", "sprint1")
-S2 = os.path.join(ROOT, "docs", "screenshots", "sprint2")
+SHOTS = os.path.abspath(os.environ.get("SHOTS_DIR", os.path.join(ROOT, "tests", "e2e", "screenshots")))
+S1, S2, S3 = (os.path.join(SHOTS, f"sprint{n}") for n in (1, 2, 3))
 B = os.environ.get("APP_URL", "http://localhost:5173")
 FUTSAL = "22222222-0000-4000-8000-000000000002"
 FIELD = "22222222-0000-4000-8000-000000000001"
@@ -21,6 +22,14 @@ def login(pg, email):
     pg.goto(B + "/login")
     pg.fill("#field-email", email); pg.fill("#field-password", "Password123")
     pg.click("button[type=submit]"); pg.wait_for_selector(".facility-card")
+
+# Change the stored session: an expired or rejected access token, as after an hour (US05).
+SPOIL = """(expired) => {
+  const s = JSON.parse(localStorage.getItem('4sport.session'));
+  s.accessToken = 'no-longer-valid';
+  if (expired) s.expiresAt = 1;
+  localStorage.setItem('4sport.session', JSON.stringify(s));
+}"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -52,6 +61,8 @@ with sync_playwright() as p:
     check(pg.locator(".facility-card").count() == 8, "F2 directory lists 8 facilities")
     check(pg.locator("nav >> text=Admin").count() == 0, "US04 no Admin link for students")
     pg.screenshot(path=f"{S1}/03-directory.png")
+    pg.evaluate(SPOIL, True); pg.reload(); pg.wait_for_selector(".facility-card, #field-email")
+    check(pg.locator(".facility-card").count() == 8, "US05 still signed in after the access token expires")
     pg.select_option("select >> nth=0", "kolej_siswa_jaya"); pg.wait_for_timeout(500)
     check(pg.locator(".facility-card").count() == 4, "FR2.2 site filter: 4 KSJ facilities")
     check(pg.locator(".evidence-tag.warn").count() == 1, "Unconfirmed badminton court flagged")
@@ -71,10 +82,15 @@ with sync_playwright() as p:
     # ---- Sprint 2 ----
     pg.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pg.wait_for_selector(".slot")
     check(pg.locator(".slot").count() >= 11, "F3 calendar shows slots for the day")
-    check(pg.locator(".slot.slot-booked").count() == 3, "F3 others' bookings shown as Booked (09:00, 18:00, 19:00)")
+    check(pg.locator(".slot.slot-booked").count() == 3, "F3 others' bookings shown as Booked (09:00, 17:00, 18:00)")
     pg.locator(".slot.slot-available").nth(1).click(); pg.locator(".slot.slot-available").nth(1).click()
     check(pg.locator(".slot.slot-selected").count() == 2, "Select two consecutive slots")
     pg.screenshot(path=f"{S2}/01-calendar-select.png", full_page=True)
+
+    pg.evaluate(SPOIL, False)
+    with pg.expect_response(lambda r: r.url.endswith("/api/auth/refresh"), timeout=15000) as renewed: pass
+    pg.wait_for_timeout(500)
+    check(renewed.value.ok and pg.locator(".slot.slot-selected").count() == 2, "US05 session renewed in the background, selected slots kept")
 
     # Second user opens the same day; first user books; second sees it (live/poll) and conflicts.
     ctx2 = b.new_context(viewport={"width": 1280, "height": 820}, timezone_id="UTC")
@@ -93,18 +109,35 @@ with sync_playwright() as p:
 
     pg.goto(B + "/my-bookings"); pg.wait_for_selector(".booking-card")
     check(pg.locator(".booking-list").first.locator(".booking-card").count() == 1, "FR4.7 booking listed under Upcoming")
+    check("Online cancellation closes" in pg.inner_text(".booking-card"), "FR4.5 booking shows its own cancellation deadline")
     pg.click("text=Cancel booking"); pg.wait_for_selector(".confirm-box")
     pg.screenshot(path=f"{S2}/04-my-bookings-cancel.png", full_page=True)
     pg.click("text=Yes, cancel"); pg.wait_for_timeout(500)
     check("Cancelled" in pg.inner_text(".booking-list.past"), "FR4.5 booking cancelled and moved to Past")
     pg.screenshot(path=f"{S2}/05-my-bookings-after-cancel.png", full_page=True)
 
-    # Admin haze closure
+    # ---- Admin ----
     ctx3 = b.new_context(viewport={"width": 1280, "height": 820}, timezone_id="UTC")
     pa = ctx3.new_page(); login(pa, "admin@utm.my")
     pa.goto(B + f"/facilities/{FUTSAL}/book?date={tomorrow}"); pa.wait_for_selector(".slot")
     check("Ali Hassan" in pa.inner_text(".slot-grid"), "FR3.5 admin sees who holds a slot")
     pa.screenshot(path=f"{S2}/06-admin-calendar-holders.png", full_page=True)
+    # US14: cancel one booking with a reason
+    pa.goto(B + "/admin"); pa.wait_for_selector("form")
+    pa.fill("input[name=bookingDate]", tomorrow); pa.select_option("select[name=bookingFacility]", FUTSAL)
+    ali = pa.locator(".admin-bookings .booking-card:has-text('Ali Hassan')")
+    expect(ali).to_have_count(1); expect(pa.locator(".admin-bookings .booking-card")).to_have_count(2)
+    ali.locator("text=Cancel booking").click(); ali.locator("text=Yes, cancel").click()
+    check(ali.locator(".field-error").count() == 1, "US14 admin must give a reason")
+    pa.fill("input[name=cancelReason]", "Broken goalpost")
+    pa.locator(".admin-bookings").screenshot(path=f"{S3}/01-admin-cancel-booking.png")
+    ali.locator("text=Yes, cancel").click(); pa.wait_for_selector(".admin-bookings .success")
+    expect(ali).to_have_count(0)
+    check(pa.locator(".admin-bookings .booking-card").count() == 1, "US14 admin cancels one booking; the other stays")
+    pg2.goto(B + "/my-bookings"); pg2.wait_for_selector(".booking-card")
+    check("Broken goalpost" in pg2.inner_text(".booking-list.past"), "US14 the user sees the admin's reason")
+
+    # Haze closure
     pa.goto(B + "/admin"); pa.wait_for_selector("form")
     pa.fill("input[name=start]", f"{tomorrow}T08:00"); pa.fill("input[name=end]", f"{tomorrow}T22:00")
     pa.fill("input[name=note]", "API above 100 – Pekeliling Pentadbiran Bil. 54/2026")
@@ -115,7 +148,7 @@ with sync_playwright() as p:
     check(pg.locator(".slot.slot-closed").count() >= 10, "F3 outdoor field slots show Closed · Haze")
     pg.screenshot(path=f"{S2}/08-calendar-closed-haze.png", full_page=True)
     pg2.goto(B + "/my-bookings"); pg2.wait_for_selector("h1")
-    check("Cancelled by the sports office" in pg2.inner_text("main"), "Affected user sees the closure reason")
+    check("Cancelled by the sports office: Closure: haze" in pg2.inner_text("main"), "Affected user sees the closure reason")
     pg2.click(".lang-switch >> text=BM"); pg2.wait_for_timeout(300)
     pg2.screenshot(path=f"{S2}/09-my-bookings-closure-bm.png", full_page=True)
     pa.click("text=Lift closure"); pa.wait_for_timeout(500)
