@@ -52,8 +52,7 @@ select pg_temp.ok((select count(*) from facilities) = 8, 'F2 student sees all 8 
 select pg_temp.ok((select count(*) from facilities where sports @> array['basketball']) = 2, 'F2 shared court appears under basketball');
 select pg_temp.ok((select count(*) from profiles) = 1, 'NFR-S1 student sees only own profile');
 select pg_temp.fails($$update profiles set role = 'admin' where id = auth.uid()$$, 'Only an admin', 'FR1.3 student cannot self-promote');
-update facilities set name_en = 'hacked';
-select pg_temp.ok((select count(*) from facilities where name_en = 'hacked') = 0, 'NFR-S1 student cannot edit facilities');
+select pg_temp.fails($$update facilities set name_en = 'hacked'$$, 'permission denied', 'NFR-S1 facilities cannot be edited directly');
 reset role;
 
 -- ---------- F3/F4: booking ----------
@@ -124,10 +123,13 @@ select pg_temp.ok((select count(*) from pg_class c where c.relnamespace = 'publi
 select pg_temp.ok((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   and has_function_privilege('authenticated', p.oid, 'execute'))
-  = 'cancel_booking create_booking create_closure get_availability is_admin lift_closure', 'NFR-S1 signed-in users can call only the app''s own functions');
+  = 'cancel_booking create_booking create_closure get_availability is_admin lift_closure update_facility', 'NFR-S1 signed-in users can call only the app''s own functions');
 select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'closures', 'insert, update, delete, truncate')
-  and not has_table_privilege('authenticated', 'profiles', 'insert, delete, truncate'), 'NFR-S1 bookings, closures and accounts change only through functions');
+  and not has_table_privilege('authenticated', 'facilities', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'operating_hours', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'audit_log', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'profiles', 'insert, delete, truncate'), 'NFR-S1 bookings, closures, facilities, accounts and the log change only through functions');
 set role supabase_auth_admin;
 select pg_temp.ok(public.hook_before_user_created('{"user":{"email":"x@gmail.com"}}') ? 'error'
   and public.hook_before_user_created('{"user":{"email":"x@utm.my"}}') = '{}'::jsonb, 'FR1.1 Supabase Auth can still run the sign-up hook');
@@ -143,6 +145,55 @@ select pg_temp.fails($$select cancel_booking('cccccccc-0000-4000-8000-0000000000
 select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
 select pg_temp.fails($$select cancel_booking('cccccccc-0000-4000-8000-000000000001')$$, 'REASON_REQUIRED', 'An admin still needs a reason to cancel it');
 reset role;
+
+-- ---------- Sprint 3: facility settings (US20) ----------
+-- Siti books the KSJ basketball court tomorrow 10:00, then the admin changes its settings.
+create function pg_temp.week(o text, c text) returns jsonb language sql as
+  $$ select jsonb_agg(jsonb_build_object('day', d, 'open', o, 'close', c)) from generate_series(0, 6) d $$;
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select count(*) from create_booking('22222222-0000-4000-8000-000000000005', (select t10 from t), 1);
+select pg_temp.fails($$select update_facility('22222222-0000-4000-8000-000000000005', '{"slot_minutes": 90}')$$, 'NOT_ADMIN', 'US20 only admins change settings');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.ok(update_facility('22222222-0000-4000-8000-000000000005', '{"slot_minutes": 90, "court_count": 2, "details_confirmed": true}') = 0, 'US20 an admin changes settings');
+select pg_temp.ok((select slot_minutes = 90 and court_count = 2 and details_confirmed and max_slots_per_booking = 2 from facilities where id = '22222222-0000-4000-8000-000000000005'), 'US20 only the settings sent are changed');
+select pg_temp.ok(update_facility('22222222-0000-4000-8000-000000000005', '{}', pg_temp.week('12:00', '21:00')) = 1, 'US20 the admin is told how many bookings fall outside the new hours');
+select pg_temp.ok((select count(*) from bookings where facility_id = '22222222-0000-4000-8000-000000000005' and status = 'confirmed') = 1, 'US20 existing bookings are kept');
+select pg_temp.ok((select min(slot_start) = (select t10 from t) + interval '2 hours' and count(*) = 6 from get_availability('22222222-0000-4000-8000-000000000005', (select (t10 at time zone 'Asia/Kuala_Lumpur')::date from t))), 'US20 the calendar follows the new hours and slot length');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000005', (select t10 from t) + interval '30 minutes', 1)$$, 'OUTSIDE_HOURS', 'US20 new bookings follow the new hours');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.fails(format('select update_facility(%L, %L, %L)', '22222222-0000-4000-8000-000000000005', s, h), 'INVALID_INPUT', 'US20 refused: ' || why)
+from (values ('{"slot_minutes": 45}', null, 'slot length not offered'), ('{"slot_minutes": "x"}', null, 'text for a number'),
+  ('{"name_en": " "}', null, 'blank name'), ('{"name_en": null}', null, 'missing name'), ('{"id": "x"}', null, 'a column that is not a setting'),
+  ('[]', null, 'not an object'), ('{}', '[{"day": 1, "open": "22:00", "close": "08:00"}]', 'closing before opening'),
+  ('{}', '[{"day": 1, "open": "08:00", "close": "10:00"}, {"day": 1, "open": "12:00", "close": "14:00"}]', 'the same day twice'),
+  ('{}', '[{"day": 9, "open": "08:00", "close": "10:00"}]', 'unknown day'), ('{}', '[{"day": 1, "open": "25:00", "close": "26:00"}]', 'impossible time')) v(s, h, why);
+select pg_temp.ok(facility_hours_ok, 'US20 a refused change leaves the old hours in place') from
+  (select count(*) = 7 and min(open_time) = '12:00' as facility_hours_ok from operating_hours where facility_id = '22222222-0000-4000-8000-000000000005') x;
+select pg_temp.ok(update_facility('22222222-0000-4000-8000-000000000005', '{"is_active": false}') = 1, 'US20 hiding a facility reports its upcoming bookings');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select count(*) from facilities where id = '22222222-0000-4000-8000-000000000005') = 1, 'US20 someone who booked a hidden facility still sees its name');
+select pg_temp.ok((select count(*) from audit_log) = 0, 'US21 students cannot read the log');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select pg_temp.ok((select count(*) from facilities where id = '22222222-0000-4000-8000-000000000005') = 0, 'US20 a hidden facility disappears for everyone else');
+
+-- ---------- Sprint 3: audit log (US21) ----------
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.ok((select string_agg(action, ' ' order by id) from audit_log)
+  = 'role.changed booking.cancelled closure.created closure.lifted facility.updated facility.updated facility.updated', 'US21 every admin action is logged once, in order');
+select pg_temp.ok((select details -> 'changes' from audit_log where action = 'facility.updated' order by id limit 1)
+  = '{"slot_minutes": [60, 90], "court_count": [null, 2], "details_confirmed": [false, true]}', 'US21 the log shows old and new values');
+select pg_temp.ok((select details -> 'hours' -> 0 -> 1 = '{"day": 1, "open": "08:00", "close": "22:00"}' and details -> 'hours' -> 1 -> 1 = '{"day": 1, "open": "12:00", "close": "21:00"}'
+  and details ->> 'affected' = '1' from audit_log where details ? 'hours'), 'US21 the log shows old and new hours');
+select pg_temp.ok((select details ->> 'reason' = 'Court repair' and actor_id = auth.uid() from audit_log where action = 'booking.cancelled'), 'US21 a cancelled booking is logged with the admin and reason');
+select pg_temp.ok((select (details ->> 'cancelled')::int = 1 and details ->> 'scope' = 'outdoor' from audit_log where action = 'closure.created'), 'US21 a closure is logged with the bookings it cancelled');
+select pg_temp.ok(update_facility('22222222-0000-4000-8000-000000000005', '{"slot_minutes": 90}', pg_temp.week('12:00', '21:00')) = 0, 'US20 saving without changes is accepted');
+select pg_temp.ok((select count(*) from audit_log) = 7, 'US21 saving without changes logs nothing');
+select pg_temp.fails($$delete from audit_log$$, 'permission denied', 'US21 an admin cannot delete log entries');
+reset role;
+create temp table log_before as select count(*) as n from audit_log;
+delete from bookings where facility_id = '22222222-0000-4000-8000-000000000005';
 
 -- ---------- Sprint 3: deleting an account (US22) ----------
 -- Lee has one upcoming booking (field, tomorrow 10:00); add one from yesterday.
@@ -169,3 +220,4 @@ select pg_temp.ok((select count(*) from bookings) = (select bookings from before
   and (select count(*) from closures where created_by is null) = (select closures from before_delete), 'US22 no booking or closure history is lost');
 select pg_temp.ok((select count(*) from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001'
   and cancelled_by is null and cancel_reason like 'Closure: haze%') = 1, 'US22 the user still has the reason after the admin leaves');
+select pg_temp.ok((select count(*) from audit_log where actor_id is null) = (select n from log_before), 'US21 log entries stay after the admin leaves, without a name');

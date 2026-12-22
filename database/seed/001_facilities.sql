@@ -67,4 +67,6 @@ select f.id, d.day, '08:00'::time,
 from public.facilities f
 cross join generate_series(0, 6) as d(day)
 where f.id::text like '22222222-0000-4000-8000-00000000000_'
+  -- Only for facilities with no hours yet, so days an admin has closed stay closed.
+  and not exists (select 1 from public.operating_hours h where h.facility_id = f.id)
 on conflict (facility_id, day_of_week) do nothing;
