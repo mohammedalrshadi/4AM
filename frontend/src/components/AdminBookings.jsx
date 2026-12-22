@@ -75,7 +75,7 @@ export function AdminBookings({ facilities, version }) {
             <div>
               <h3>{pick(b.facilityName)}</h3>
               <p>{formatDate(b.start, lang)} · {formatTime(b.start, lang)}–{formatTime(b.end, lang)}</p>
-              <p className="muted small">{b.holder.name} · {b.holder.email} · {t('my.ref')} {b.reference}</p>
+              <p className="muted small">{b.holder ? `${b.holder.name} · ${b.holder.email}` : t('adminBk.deletedUser')} · {t('my.ref')} {b.reference}</p>
             </div>
             {target === b.id ? (
               <form className="confirm-box" onSubmit={(e) => cancel(e, b)} noValidate>

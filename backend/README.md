@@ -40,4 +40,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 43 API tests with a fixed clock against the mock services.
+`npm test` runs 45 API tests with a fixed clock against the mock services.

@@ -58,14 +58,16 @@ export function mapBooking(row) {
     createdAt: row.created_at,
     cancelledAt: row.cancelled_at ?? null,
     cancelReason: row.cancel_reason ?? null,
-    cancelledByOther: Boolean(row.cancelled_by && row.cancelled_by !== row.user_id),
+    // Also true when the admin who cancelled it has since deleted their account.
+    cancelledByOther: row.status === 'cancelled' && row.cancelled_by !== row.user_id,
     cancelCutoffMinutes: row.facilities?.cancel_cutoff_minutes,
   };
 }
 
 // Admin view only: who holds the booking, so the sports office can contact them.
+// `holder` is null when that account has been deleted.
 export function mapAdminBooking(row) {
-  return { ...mapBooking(row), holder: { name: row.holder?.full_name ?? '', email: row.holder?.email ?? '' } };
+  return { ...mapBooking(row), holder: row.holder ? { name: row.holder.full_name, email: row.holder.email } : null };
 }
 
 export function mapClosure(row) {
