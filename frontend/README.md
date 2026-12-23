@@ -26,6 +26,7 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 | `/notices` | Notices about your bookings (confirmed, cancelled, closed), with an unread badge in the navigation bar | US16 |
 | `/admin` | Haze / maintenance closures; cancel a single booking with a reason (admins only) | F7 (early), US14 |
 | `/admin/events`, `/admin/events/new`, `/admin/events/:id` | Publish, edit or cancel an event; see who registered (admins only) | US17 |
+| `/admin/dashboard` | Use by facility and by hour, bookings, cancellations and events, for a chosen period (admins only) | US19 |
 | `/admin/facilities`, `/admin/facilities/:id` | Edit a facility's details, booking rules and opening hours, or hide it (admins only) | US20 |
 | `/admin/log` | What admins changed, when and why (admins only) | US21 |
 
@@ -38,6 +39,6 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 ## Tests and build
 
 ```bash
-npm test          # 40 tests: validation, session renewal, facility form, events, Malaysia time, BM/EN completeness
+npm test          # 43 tests: validation, session renewal, facility form, events, dashboard figures, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```

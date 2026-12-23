@@ -18,6 +18,7 @@ import { NoticesPage } from './pages/NoticesPage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
 import { AdminFacilitiesPage } from './pages/AdminFacilitiesPage.jsx';
 import { AdminFacilityEditPage } from './pages/AdminFacilityEditPage.jsx';
+import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
 import { AdminLogPage } from './pages/AdminLogPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/admin/events" element={<ProtectedRoute roles={['admin']}><AdminEventsPage /></ProtectedRoute>} />
           <Route path="/admin/events/new" element={<ProtectedRoute roles={['admin']}><AdminEventPage /></ProtectedRoute>} />
           <Route path="/admin/events/:id" element={<ProtectedRoute roles={['admin']}><AdminEventPage /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute roles={['admin']}><AdminDashboardPage /></ProtectedRoute>} />
           <Route path="/admin/log" element={<ProtectedRoute roles={['admin']}><AdminLogPage /></ProtectedRoute>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

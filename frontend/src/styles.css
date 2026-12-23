@@ -84,7 +84,8 @@ a { color: var(--green); }
 .tab { padding: 0.5rem 1rem; border-radius: 999px; border: 1px solid #a9b3a7; background: var(--card); font: inherit; cursor: pointer; min-height: 40px; }
 .tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
 .filters { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
-.filters label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.filters label { max-width: 100%; display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.filters select { max-width: 100%; }
 .filters .grow { flex: 1; min-width: 200px; }
 .card-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
 .facility-card { display: flex; flex-direction: column; gap: 0.4rem; height: 100%; padding: 1.2rem; border-radius: 12px; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); }
@@ -183,7 +184,41 @@ a.primary { text-align: center; text-decoration: none; }
 .log-list h2 { font-size: 1.05rem; margin: 0.15rem 0 0.35rem; }
 .log-list ul { margin: 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
 
+/* Dashboard (US19) */
+.dashboard[aria-busy='true'] { opacity: 0.55; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }
+.stat dt { font-weight: 600; font-size: 0.9rem; }
+.stat dd { margin: 0; display: flex; flex-direction: column; }
+.stat strong { font-size: 2rem; line-height: 1.25; }
+.usage-bars { list-style: none; margin: 0 0 2rem; padding: 0; }
+.usage-bars li { display: grid; grid-template-columns: 15rem 1fr 13rem; gap: 0.25rem 1rem; align-items: center; padding: 0.4rem 0; }
+.usage-track { height: 16px; background: #e6eae3; border-radius: 0 4px 4px 0; overflow: hidden; }
+.usage-track span { display: block; height: 100%; background: var(--green); border-radius: 0 4px 4px 0; }
+.usage-bars .other .usage-track span { background: #a9b3a7; }
+.hour-chart { padding: 2.75rem 0 0 2.75rem; margin-bottom: 0.75rem; touch-action: pan-y; }
+.hour-plot { position: relative; display: flex; height: 220px; }
+.hour-line { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line); pointer-events: none; }
+.hour-line span { position: absolute; right: 100%; bottom: -0.6rem; margin-right: 0.5rem; font-size: 0.8rem; color: var(--muted); }
+.hour-column { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.hour-column.active { background: rgba(19, 35, 58, 0.06); }
+.hour-bar { width: calc(100% - 4px); max-width: 24px; background: var(--green); border-radius: 4px 4px 0 0; }
+.hour-labels { display: flex; font-size: 0.8rem; color: var(--muted); padding-top: 0.3rem; }
+.hour-labels span { flex: 1; text-align: center; }
+.hour-tip { position: absolute; left: clamp(4.5rem, var(--x), calc(100% - 4.5rem)); transform: translateX(-50%); width: max-content; padding: 0.35rem 0.6rem; border-radius: 8px; background: var(--navy); color: #fff; font-size: 0.85rem; pointer-events: none; }
+.dashboard summary { cursor: pointer; padding: 0.6rem 0; color: var(--green); }
+/* The shadow on the right shows while there is more to scroll to. */
+.table-scroll { overflow-x: auto; background: linear-gradient(to left, var(--bg) 40%, transparent) right / 2.5rem 100% no-repeat local, linear-gradient(to left, rgba(19, 35, 58, 0.22), transparent) right / 0.9rem 100% no-repeat scroll; }
+.figures { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.figures th, .figures td { text-align: right; padding: 0.5rem 0 0.5rem 1.25rem; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.figures th:first-child { text-align: left; padding-left: 0; }
+.figures tbody th { font-weight: 400; }
+.figures tfoot { font-weight: 700; }
+.figures.cancellations { width: 100%; min-width: 640px; }
+
 @media (max-width: 760px) {
+  .usage-bars li { grid-template-columns: 1fr auto; }
+  .usage-track { grid-column: 1 / -1; grid-row: 2; }
   .detail-grid, .admin-form { grid-template-columns: 1fr; }
   .panel { padding: 1.25rem; }
   .navbar { gap: 0.75rem; }
