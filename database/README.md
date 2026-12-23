@@ -20,7 +20,9 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 1. Create a project in the **Southeast Asia (Singapore)** region (the region cannot be changed later).
 2. **SQL Editor:** run the files in `migrations/` in number order, then `seed/001_facilities.sql`. If you ever re-run one, run every later one again after it: they replace parts of the earlier files.
 3. **Authentication → Hooks → Before User Created:** choose Postgres function `public.hook_before_user_created`.
-4. **Authentication → Sign In / Providers → Email:** keep *Confirm email* ON. Set up custom SMTP (the built-in mailer sends only 2 emails per hour).
+4. **Authentication → Sign In / Providers → Email:** keep *Confirm email* ON. Set up custom SMTP (the built-in mailer sends only 2 emails per hour), and keep *Email OTP expiration* at 3600 seconds, the hour our email promises.
+   - **Authentication → URL Configuration → Site URL:** the address of the app. Links in emails start with it.
+   - **Authentication → Emails → Reset password:** paste `backend/email-templates/reset-password.html`; the subject is in its first line. Without it, reset links don't open our page.
 5. **Project Settings → API:** copy the Project URL and anon key into `backend/.env` and `frontend/.env`.
 6. Make the first admin in the SQL Editor:
    ```sql

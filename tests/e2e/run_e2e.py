@@ -3,7 +3,7 @@
 # then: pip install playwright && playwright install chromium && python3 tests/e2e/run_e2e.py
 # Screenshots go to tests/e2e/screenshots/ (not committed), so a run never changes the ones in
 # submitted reports. To refresh a report's screenshots, set SHOTS_DIR=docs/screenshots.
-import sys, datetime, json
+import sys, datetime, json, urllib.request
 from playwright.sync_api import sync_playwright, expect
 import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -20,9 +20,9 @@ results = []
 def check(cond, label):
     results.append((bool(cond), label)); print(("ok  " if cond else "FAIL") + " - " + label)
 
-def login(pg, email):
+def login(pg, email, password="Password123"):
     pg.goto(B + "/login")
-    pg.fill("#field-email", email); pg.fill("#field-password", "Password123")
+    pg.fill("#field-email", email); pg.fill("#field-password", password)
     pg.click("button[type=submit]"); pg.wait_for_selector(".home")
     pg.goto(B + "/facilities"); pg.wait_for_selector(".facility-card")
 
@@ -288,9 +288,37 @@ with sync_playwright() as p:
     pg2.goto(B + "/admin/log"); pg2.wait_for_selector("h1")
     check(pg2.locator(".log-list").count() == 0, "US21 students can't open the log")
 
+    # FR1.6: password reset. The sample API lists the emails it would send at /mock/emails.
+    c5 = b.new_context(viewport={"width": 360, "height": 740}, locale="en-GB")
+    p5 = c5.new_page(); p5.goto(B + "/login"); p5.click("text=Forgot your password?"); p5.wait_for_selector("h1:has-text('Forgot')")
+    def ask(email):
+        p5.goto(B + "/forgot-password"); p5.fill("#field-email", email); p5.click("button[type=submit]")
+    ask("me@gmail.com")
+    check("UTM email" in p5.inner_text(".field-error"), "FR1.6 a non-UTM email is caught before sending")
+    ask("nobody@graduate.utm.my"); p5.wait_for_selector("h1:has-text('Check your email')"); unknown = p5.inner_text("main").replace("nobody", "X")
+    ask("aisyah@graduate.utm.my"); p5.wait_for_selector("h1:has-text('Check your email')")
+    check(p5.inner_text("main").replace("aisyah", "X") == unknown, "FR1.6 the page doesn't say whether an email has an account")
+    p5.screenshot(path=f"{S3}/15-forgot-mobile.png", full_page=True)
+    emails = json.load(urllib.request.urlopen("http://localhost:4000/mock/emails"))
+    check([e["to"] for e in emails] == ["aisyah@graduate.utm.my"], "FR1.6 only the registered address gets an email")
+    p5.goto(emails[0]["link"]); p5.fill("#field-password", "Password456"); p5.fill("#field-confirmPassword", "Password45"); p5.click("button[type=submit]")
+    check("match" in p5.inner_text(".field-error"), "FR1.6 the two new passwords must match")
+    p5.click(".lang-switch >> text=BM"); w = p5.evaluate("document.documentElement.scrollWidth")
+    check(w <= 360, f"NFR-U4 /reset-password fits 360px in Malay (scrollWidth={w})")
+    p5.screenshot(path=f"{S3}/16-reset-mobile-bm.png", full_page=True); p5.click(".lang-switch >> text=EN")
+    p5.fill("#field-confirmPassword", "Password456"); p5.click("button[type=submit]"); p5.wait_for_url("**/login")
+    check("password has been changed" in p5.inner_text(".success"), "FR1.6 the password is changed and the sign-in page says so")
+    p5.fill("#field-email", "aisyah@graduate.utm.my"); p5.fill("#field-password", "Password123"); p5.click("button[type=submit]"); p5.wait_for_selector(".form-error")
+    p5.fill("#field-password", "Password456"); p5.click("button[type=submit]"); p5.wait_for_selector(".user-name")
+    check(p5.locator(".user-name").count() == 1, "FR1.6 only the new password signs in")
+    p5.goto(B + "/privacy"); p5.goto(emails[0]["link"]); p5.fill("#field-password", "Password789"); p5.fill("#field-confirmPassword", "Password789"); p5.click("button[type=submit]")
+    p5.wait_for_selector(".form-error")
+    check("already been used" in p5.inner_text(".form-error") and p5.locator("text=Get a new link").count() == 1, "FR1.6 a used link says so and offers a new one")
+    c5.close()
+
     # US22: download my data and delete my account, on a phone. The account was made above.
     c4 = b.new_context(viewport={"width": 360, "height": 780}, timezone_id="UTC", locale="en-GB", accept_downloads=True)
-    p4 = c4.new_page(); login(p4, "aisyah@graduate.utm.my")
+    p4 = c4.new_page(); login(p4, "aisyah@graduate.utm.my", "Password456")
     p4.goto(B + f"/facilities/{FIELD}/book?date={day2}"); p4.click(".slot.slot-available >> nth=0")
     p4.click(".booking-bar .primary"); p4.wait_for_selector(".booking-bar .success")
     p4.click(".user-name"); p4.wait_for_selector(".account")
@@ -309,9 +337,9 @@ with sync_playwright() as p:
     p4.click(".lang-switch >> text=BM"); w = p4.evaluate("document.documentElement.scrollWidth")
     check(w <= 360, f"NFR-U4 /account fits 360px in Malay (scrollWidth={w})")
     p4.click(".lang-switch >> text=EN")
-    p4.fill("#field-password", "Password123"); p4.click("text=Yes, delete my account"); p4.wait_for_url("**/login")
+    p4.fill("#field-password", "Password456"); p4.click("text=Yes, delete my account"); p4.wait_for_url("**/login")
     check("has been deleted" in p4.inner_text(".success"), "US22 the account is deleted and the sign-in page says so")
-    p4.fill("#field-email", "aisyah@graduate.utm.my"); p4.fill("#field-password", "Password123"); p4.click("button[type=submit]")
+    p4.fill("#field-email", "aisyah@graduate.utm.my"); p4.fill("#field-password", "Password456"); p4.click("button[type=submit]")
     p4.wait_for_selector(".form-error")
     check("incorrect" in p4.inner_text(".form-error"), "US22 the deleted account can't sign in")
     pa.set_viewport_size({"width": 1280, "height": 820})
