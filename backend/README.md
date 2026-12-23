@@ -1,6 +1,6 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-37, FB-38, FB-39, FB-48 and FB-49 (Sprint 3)
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-37, FB-38, FB-39, FB-48, FB-49 and FB-50 (Sprint 3)
 
 ## Run it
 
@@ -11,7 +11,7 @@ cp .env.example .env      # SUPABASE_URL and SUPABASE_ANON_KEY (see database/REA
 npm run dev               # http://localhost:4000
 ```
 
-No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sample data** with the same booking rules. Accounts (password `Password123`): `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my`, `admin@utm.my`.
+No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sample data** with the same booking rules. Accounts (password `Password123`): `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my`, `admin@utm.my`. No email is really sent: <http://localhost:4000/mock/emails> shows what would be, including password reset links.
 
 ## Endpoints
 
@@ -19,6 +19,8 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 |---|---|---|---|
 | POST | `/api/auth/register` | anyone | UTM email only; role from domain; optional matric; privacy consent |
 | POST | `/api/auth/login` | anyone | session + user, or 401 with one generic message |
+| POST | `/api/auth/forgot` | anyone | `{ email }` → emails a reset link; the answer is the same whether or not the email has an account |
+| POST | `/api/auth/reset` | anyone with a link | `{ token, password }` → new password; the link works once, and every open session ends |
 | POST | `/api/auth/refresh` | anyone | `{ refreshToken }` → new session, or 401 when it can't be renewed |
 | POST | `/api/auth/logout` | signed in | ends this device's session |
 | GET | `/api/auth/me` | signed in | current user |
@@ -55,4 +57,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 84 API tests with a fixed clock against the mock services.
+`npm test` runs 89 API tests with a fixed clock against the mock services.

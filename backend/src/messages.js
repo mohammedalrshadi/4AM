@@ -10,6 +10,8 @@ export const MESSAGES = {
   NOT_ADMIN:                [403, 'Only administrators can do this.', 'Hanya pentadbir boleh melakukan ini.'],
   EMAIL_DOMAIN_NOT_ALLOWED: [403, 'Only UTM emails (@graduate.utm.my or @utm.my) can register.', 'Hanya e-mel UTM (@graduate.utm.my atau @utm.my) boleh mendaftar.'],
   TOO_MANY_TRIES:           [429, 'Too many attempts. Wait a few minutes and try again.', 'Terlalu banyak percubaan. Tunggu beberapa minit dan cuba lagi.'],
+  RESET_LINK_INVALID:       [400, 'This link has expired or has already been used.', 'Pautan ini telah tamat tempoh atau telah digunakan.'],
+  PASSWORD_TOO_WEAK:        [422, 'This password is too easy to guess. Choose a stronger one.', 'Kata laluan ini terlalu mudah diteka. Pilih yang lebih kukuh.'],
   PASSWORD_NEEDED:          [422, 'Enter your password again to do this.', 'Masukkan kata laluan anda sekali lagi untuk meneruskan.'],
   LAST_ADMIN:               [409, 'You are the only administrator. Someone else must become an administrator before you can delete this account.', 'Anda satu-satunya pentadbir. Orang lain mesti menjadi pentadbir sebelum akaun ini boleh dipadam.'],
   NO_PROFILE:               [403, 'No profile found for this account.', 'Tiada profil untuk akaun ini.'],

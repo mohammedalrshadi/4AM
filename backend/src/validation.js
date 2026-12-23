@@ -3,6 +3,11 @@ import { addDays, isDate } from './time.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72; // Supabase Auth refuses anything longer
+function newPasswordError(password) {
+  if (password.length < MIN_PASSWORD_LENGTH) return 'password_too_short';
+  return Buffer.byteLength(password) > MAX_PASSWORD_BYTES ? 'password_too_long' : null;
+}
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 
 export function validateLogin(body = {}) {
@@ -15,6 +20,22 @@ export function validateLogin(body = {}) {
   return { value: { email, password }, fields };
 }
 
+// FR1.6: only UTM addresses can have an account, so any other is a typing mistake.
+export function validateForgot(body = {}) {
+  const email = text(body.email).toLowerCase();
+  const fields = {};
+  if (!email) fields.email = 'required';
+  else if (!roleForEmail(email)) fields.email = 'utm_email_only';
+  return { value: { email }, fields };
+}
+
+export function validateReset(body = {}) {
+  const token = text(body.token);
+  const password = typeof body.password === 'string' ? body.password : '';
+  const error = password ? newPasswordError(password) : 'required';
+  return { value: { token: token.length <= 200 ? token : '', password }, fields: error ? { password: error } : {} };
+}
+
 // FR1.1 UTM domains only, FR1.5 optional matric, NFR-P2 privacy acceptance.
 export function validateRegister(body = {}) {
   const { value, fields } = validateLogin(body);
@@ -24,7 +45,8 @@ export function validateRegister(body = {}) {
   if (!fields.email && !roleForEmail(value.email)) fields.email = 'utm_email_only';
   if (!fullName) fields.fullName = 'required';
   if (matricNo && !MATRIC_RE.test(matricNo)) fields.matricNo = 'invalid_matric';
-  if (value.password && value.password.length < MIN_PASSWORD_LENGTH) fields.password = 'password_too_short';
+  const weak = value.password && newPasswordError(value.password);
+  if (weak) fields.password = weak;
   if (body.acceptPrivacy !== true) fields.acceptPrivacy = 'required';
   return {
     value: { ...value, fullName, matricNo: matricNo || null, preferredLanguage, role: roleForEmail(value.email) },

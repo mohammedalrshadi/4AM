@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { validateLogin, validateRegister } from '../validation.js';
+import { validateForgot, validateLogin, validateRegister, validateReset } from '../validation.js';
 import { errorBody } from '../messages.js';
 import { AppError } from '../errors.js';
 import { toUserDto } from '../dto.js';
 
-// F1: POST /register, /login, /refresh, /logout and GET /me (FB-25)
+// F1: POST /register, /login, /refresh, /logout and GET /me (FB-25);
+// POST /forgot and /reset (FB-50)
 export function authRouter(services) {
   const router = Router();
 
@@ -39,6 +40,24 @@ export function authRouter(services) {
     const session = refreshToken ? await services.refreshSession(refreshToken) : null;
     if (!session) throw new AppError('SESSION_EXPIRED');
     res.json({ session });
+  });
+
+  // FR1.6. The answer is the same whether or not the email has an account, so
+  // nobody can use this to find out who is registered.
+  router.post('/forgot', async (req, res) => {
+    const { value, fields } = validateForgot(req.body);
+    if (Object.keys(fields).length) return res.status(400).json(errorBody('INVALID_INPUT', { fields }));
+    await services.sendPasswordReset(value.email);
+    res.json({ ok: true });
+  });
+
+  // The new password is checked first, so a typing mistake doesn't use up the link.
+  router.post('/reset', async (req, res) => {
+    const { value, fields } = validateReset(req.body);
+    if (!value.token) throw new AppError('RESET_LINK_INVALID');
+    if (Object.keys(fields).length) return res.status(400).json(errorBody('INVALID_INPUT', { fields }));
+    await services.resetPassword(value);
+    res.json({ ok: true });
   });
 
   // Ends this device's session, so its refresh token stops working too.

@@ -55,7 +55,7 @@ const SAMPLE_USERS = [
 ];
 export const SAMPLE_PASSWORD = 'Password123';
 
-export function createMockServices({ now = () => Date.now(), sampleBookings = false } = {}) {
+export function createMockServices({ now = () => Date.now(), sampleBookings = false, appUrl = 'http://localhost:5173' } = {}) {
   const facilities = seedFacilities();
   const users = new Map(SAMPLE_USERS.map((u) => [u.id, { ...u, password: SAMPLE_PASSWORD, preferred_language: 'en', created_at: new Date(now()).toISOString() }]));
   const tokens = new Map([
@@ -70,6 +70,8 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const events = [];
   const registrations = []; // in the order people registered
   const calls = { signUp: [] };
+  const outbox = []; // emails the real service would send
+  const resetLinks = new Map(); // user id → { token, sentAt }: a new link replaces the old one
 
   const userOf = (token) => {
     const s = sessions.get(token);
@@ -222,6 +224,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
 
   const services = {
     calls,
+    outbox,
     now,
     sampleData: true,
 
@@ -250,6 +253,23 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
 
     async signOut(token) {
       endSession(token);
+    },
+
+    async sendPasswordReset(email) {
+      const u = [...users.values()].find((x) => x.email === email);
+      if (!u || now() - (resetLinks.get(u.id)?.sentAt ?? 0) < 60 * 1000) return; // Supabase: one a minute
+      const token = randomUUID();
+      resetLinks.set(u.id, { token, sentAt: now() });
+      outbox.push({ to: email, subject: 'Reset your 4Sport password', link: `${appUrl}/reset-password#token=${token}` });
+    },
+
+    async resetPassword({ token, password }) {
+      const [userId, link] = [...resetLinks].find(([, l]) => l.token === token) ?? [];
+      const u = users.get(userId);
+      if (!u || now() - link.sentAt >= 3600 * 1000) throw new AppError('RESET_LINK_INVALID');
+      resetLinks.set(userId, { sentAt: link.sentAt }); // works once
+      u.password = password;
+      for (const [accessToken, id] of tokens) if (id === userId) endSession(accessToken);
     },
 
     async getUserFromToken(token) {

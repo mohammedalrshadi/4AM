@@ -90,6 +90,7 @@ export function createSupabaseServices({ url, anonKey }) {
         },
       });
       if (error) {
+        if (error.code === 'weak_password') throw new AppError('PASSWORD_TOO_WEAK');
         if (/already/i.test(error.message)) throw new AppError('EMAIL_TAKEN');
         if (/domain|hook|not allowed|only utm email/i.test(error.message)) throw new AppError('EMAIL_DOMAIN_NOT_ALLOWED');
         throw error;
@@ -106,6 +107,31 @@ export function createSupabaseServices({ url, anonKey }) {
         throw error;
       }
       return data.session ? mapSession(data.session) : null;
+    },
+
+    // FR1.6. Supabase answers differently when a registered user asks twice in a
+    // minute or the mail server fails. That would show who has an account, so it
+    // goes to the server log and not to the visitor.
+    async sendPasswordReset(email) {
+      const { error } = await base.auth.resetPasswordForEmail(email);
+      if (!error) return;
+      if (!error.status) throw error; // Supabase itself could not be reached
+      console.error(`Password reset email not sent: ${error.status} ${error.code || error.name}`);
+    },
+
+    // The link's token is only spent here, when the user submits, so mail
+    // scanners that open links can't use it up.
+    async resetPassword({ token, password }) {
+      const { auth } = createClient(url, anonKey, clientOptions); // its own client: it holds this user's session
+      const { error } = await auth.verifyOtp({ type: 'recovery', token_hash: token });
+      if (error?.status === 429) throw new AppError('TOO_MANY_TRIES');
+      if (error) throw error.status >= 400 && error.status < 500 ? new AppError('RESET_LINK_INVALID') : error;
+
+      const { error: refused } = await auth.updateUser({ password });
+      const { error: notEnded } = await auth.signOut({ scope: 'global' }); // whoever knew the old password is out
+      if (notEnded) console.error(`Sessions not ended after a password reset: ${notEnded.status} ${notEnded.code || notEnded.name}`);
+      if (!refused || refused.code === 'same_password') return; // the old password again is fine: it works
+      throw refused.code === 'weak_password' ? new AppError('PASSWORD_TOO_WEAK') : refused;
     },
 
     async getUserFromToken(token) {
