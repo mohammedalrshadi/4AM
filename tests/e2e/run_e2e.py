@@ -3,7 +3,7 @@
 # then: pip install playwright && playwright install chromium && python3 tests/e2e/run_e2e.py
 # Screenshots go to tests/e2e/screenshots/ (not committed), so a run never changes the ones in
 # submitted reports. To refresh a report's screenshots, set SHOTS_DIR=docs/screenshots.
-import sys, datetime
+import sys, datetime, json
 from playwright.sync_api import sync_playwright, expect
 import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -287,6 +287,38 @@ with sync_playwright() as p:
     check(pg2.locator(".dashboard").count() == 0, "US19 students can't open the dashboard")
     pg2.goto(B + "/admin/log"); pg2.wait_for_selector("h1")
     check(pg2.locator(".log-list").count() == 0, "US21 students can't open the log")
+
+    # US22: download my data and delete my account, on a phone. The account was made above.
+    c4 = b.new_context(viewport={"width": 360, "height": 780}, timezone_id="UTC", locale="en-GB", accept_downloads=True)
+    p4 = c4.new_page(); login(p4, "aisyah@graduate.utm.my")
+    p4.goto(B + f"/facilities/{FIELD}/book?date={day2}"); p4.click(".slot.slot-available >> nth=0")
+    p4.click(".booking-bar .primary"); p4.wait_for_selector(".booking-bar .success")
+    p4.click(".user-name"); p4.wait_for_selector(".account")
+    check("A24MJ3099" in p4.inner_text(".facts"), "US22 the account page shows the user's details")
+    with p4.expect_download() as d:
+        p4.click("button:has-text('Download my data')")
+    data = json.load(open(d.value.path(), encoding="utf-8"))
+    check(d.value.suggested_filename.startswith("4sport-my-data-") and data["account"]["email"] == "aisyah@graduate.utm.my"
+          and [x["start"][:10] for x in data["bookings"]] == [day2] and data["bookings"][0]["start"].endswith("+08:00"), "US22 the downloaded file has the account and its booking, in Malaysian time")
+    p4.click("button:has-text('Delete my account')"); p4.click("text=Yes, delete my account")
+    check("required" in p4.inner_text(".delete-box .field-error"), "US22 deleting asks for the password")
+    p4.fill("#field-password", "wrong-pass"); p4.click("text=Yes, delete my account")
+    p4.wait_for_selector(".field-error:has-text('not correct')")
+    check(p4.locator(".account").count() == 1, "US22 a wrong password deletes nothing and doesn't sign out")
+    p4.screenshot(path=f"{S3}/13-account-mobile.png", full_page=True)
+    p4.click(".lang-switch >> text=BM"); w = p4.evaluate("document.documentElement.scrollWidth")
+    check(w <= 360, f"NFR-U4 /account fits 360px in Malay (scrollWidth={w})")
+    p4.click(".lang-switch >> text=EN")
+    p4.fill("#field-password", "Password123"); p4.click("text=Yes, delete my account"); p4.wait_for_url("**/login")
+    check("has been deleted" in p4.inner_text(".success"), "US22 the account is deleted and the sign-in page says so")
+    p4.fill("#field-email", "aisyah@graduate.utm.my"); p4.fill("#field-password", "Password123"); p4.click("button[type=submit]")
+    p4.wait_for_selector(".form-error")
+    check("incorrect" in p4.inner_text(".form-error"), "US22 the deleted account can't sign in")
+    pa.set_viewport_size({"width": 1280, "height": 820})
+    pa.goto(B + "/account"); pa.click(".danger"); pa.fill("#field-password", "Password123"); pa.click(".delete-box .danger")
+    pa.wait_for_selector(".delete-box .form-error")
+    check("satu-satunya pentadbir" in pa.inner_text(".delete-box .form-error"), "US22 the only administrator is told why they can't leave, in Malay")
+    pa.screenshot(path=f"{S3}/14-account-admin-bm.png", full_page=True)
 
     # Mobile view
     m = b.new_context(viewport={"width": 360, "height": 780}, device_scale_factor=2, timezone_id="UTC")
