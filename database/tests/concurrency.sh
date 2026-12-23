@@ -43,3 +43,14 @@ $PSQL -q -v ON_ERROR_STOP=1 -c "delete from auth.users where id = '$uid'"
 wait
 left=$($PSQL -t -A -c "select string_agg(status || ' ' || coalesce(user_id::text, 'no user'), ', ') from bookings where facility_id = '$FACILITY' and event_id is null")
 [ "$left" = "cancelled no user" ] && echo "ok - US22 a booking made during account deletion is cancelled too" || { echo "FAIL - US22 deletion race left: $left"; exit 1; }
+
+# US22: the last two admins delete their accounts at the same moment. One must stay.
+$PSQL -q -v ON_ERROR_STOP=1 -c "update profiles set role = 'admin' where email in ('racer1@graduate.utm.my', 'racer2@graduate.utm.my')"
+admins=$($PSQL -t -A -c "select id from profiles where role = 'admin'")
+[ "$(echo "$admins" | wc -l)" -eq 2 ] || { echo "FAIL - US22 the race needs exactly two admins"; exit 1; }
+while read -r uid; do
+  $PSQL -q -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '$uid', true), set_config('request.jwt.claims', json_build_object('amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now()))))::text, true); select delete_my_account(); select pg_sleep(0.7); commit;" >/dev/null 2>&1 &
+done <<< "$admins"
+wait
+left=$($PSQL -t -A -c "select count(*) from profiles where role = 'admin'")
+[ "$left" = "1" ] && echo "ok - US22 two admins who leave at once: one stays" || { echo "FAIL - US22 admins left: $left"; exit 1; }

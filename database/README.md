@@ -1,6 +1,6 @@
 # database/ — Supabase schema, access rules, seed and tests
 
-Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-37, FB-39, FB-47 and FB-48 (Sprint 3)
+Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-37, FB-38, FB-39, FB-47, FB-48 and FB-49 (Sprint 3)
 
 | File | What it does |
 |---|---|
@@ -10,9 +10,10 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 | `migrations/004_facility_settings_and_audit_log.sql` | `update_facility`: the only way to change a facility's details, rules and hours (admins only, all or nothing); `audit_log`: every admin action, readable by admins and not editable from the app |
 | `migrations/005_notices.sql` | `notices`: written by a trigger together with every booking and cancellation, so none can be missed; users see only their own and can only mark them as read. What a user did themself starts as read |
 | `migrations/006_events.sql` | `events` and `event_registrations`. An event reserves its time as a row in `bookings`, so events and bookings can't overlap. Freed places go to the waitlist in order, also when an account is deleted; a closure cancels the event and tells everyone |
-| `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
 | `migrations/007_usage_report.sql` | `usage_report`: how much of each facility's opening time was used, hour by hour, and who cancelled bookings. Admins only, up to a year at a time, no names |
-| `tests/` | 162 checks plus three concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted), on plain PostgreSQL |
+| `migrations/008_my_data.sql` | `my_data`: everything stored about the caller. `delete_my_account`: deletes the caller's own account if the password was entered in the last five minutes; the only admin can't leave |
+| `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
+| `tests/` | 173 checks plus four concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted; the last two admins leaving at once), on plain PostgreSQL |
 
 ## Set up Supabase
 

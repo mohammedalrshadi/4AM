@@ -123,7 +123,7 @@ select pg_temp.ok((select count(*) from pg_class c where c.relnamespace = 'publi
 select pg_temp.ok((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   and has_function_privilege('authenticated', p.oid, 'execute'))
-  = 'cancel_booking cancel_event create_booking create_closure create_event event_counts get_availability is_admin lift_closure register_for_event unregister_from_event update_event update_facility usage_report', 'NFR-S1 signed-in users can call only the app''s own functions');
+  = 'cancel_booking cancel_event create_booking create_closure create_event delete_my_account event_counts get_availability is_admin lift_closure my_data register_for_event unregister_from_event update_event update_facility usage_report', 'NFR-S1 signed-in users can call only the app''s own functions');
 select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'closures', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'facilities', 'insert, update, delete, truncate')
@@ -394,6 +394,49 @@ select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
 select pg_temp.ok((select count(*) from create_booking('22222222-0000-4000-8000-000000000001', (select t10 from t), 1)) = 1, 'US22 the freed slot can be booked by someone else');
 reset role;
 delete from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and status = 'confirmed';
+
+-- ---------- Sprint 3: download my data, delete my account (US22) ----------
+create function pg_temp.password_entered(ago interval) returns void language sql as $$
+  select set_config('request.jwt.claims', case when ago is null then '' else
+    jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', extract(epoch from now() - ago)::bigint)))::text end, false) $$;
+create temp table mine as select (select count(*) from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001') as bookings,
+  (select count(*) from notices where user_id = 'aaaaaaaa-0000-4000-8000-000000000001') as notices;
+grant select on mine to authenticated;
+insert into auth.users values ('aaaaaaaa-0000-4000-8000-000000000005', 'mei@utm.my', '{"full_name":"Mei"}');
+set role authenticated;
+select pg_temp.as_user(null);
+select pg_temp.fails($$select my_data()$$, 'AUTH_REQUIRED', 'US22 no data without signing in');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select x -> 'profile' ->> 'email' = 'siti@graduate.utm.my' and x -> 'profile' ->> 'matric_no' = 'A24MJ3026'
+  and jsonb_array_length(x -> 'bookings') = m.bookings and jsonb_array_length(x -> 'notices') = m.notices and m.bookings > 0 and m.notices > 0
+  and jsonb_array_length(x -> 'registrations') = 1 from my_data() x, mine m), 'US22 the download has the profile and every booking, notice and event place');
+select pg_temp.ok(my_data()::text !~* 'lee|admin@|"ali|aaaaaaaa-', 'US22 the download has nobody else''s details');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.ok((select jsonb_array_length(x -> 'bookings') = (select count(*) from bookings where user_id = auth.uid())
+  and jsonb_array_length(x -> 'admin_log') = (select count(*) from audit_log where actor_id = auth.uid() or subject_id = auth.uid()) and jsonb_array_length(x -> 'admin_log') > 5
+  and x::text !~* 'siti@|lee.kl@' from my_data() x), 'US22 an admin gets their own actions, not other people''s bookings');
+select pg_temp.password_entered('1 minute');
+select pg_temp.fails($$select delete_my_account()$$, 'LAST_ADMIN', 'US22 the only admin cannot leave');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000005');
+select pg_temp.password_entered(null);
+select pg_temp.fails($$select delete_my_account()$$, 'PASSWORD_NEEDED', 'US22 deleting needs the password');
+select pg_temp.password_entered('6 minutes');
+select pg_temp.fails($$select delete_my_account()$$, 'PASSWORD_NEEDED', 'US22 a password entered earlier is not enough');
+select set_config('request.jwt.claims', '{"amr": ["pwd"]}', false);
+select pg_temp.fails($$select delete_my_account()$$, 'PASSWORD_NEEDED', 'US22 a token of another shape is refused');
+select pg_temp.as_user(null);
+select pg_temp.password_entered('1 minute');
+select pg_temp.fails($$select delete_my_account()$$, 'AUTH_REQUIRED', 'US22 deleting needs a signed-in user');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000005');
+select count(*) from create_booking('22222222-0000-4000-8000-000000000001', (select t10 from t) + interval '5 hours', 1);
+select delete_my_account();
+reset role;
+select pg_temp.ok((select count(*) from auth.users where email = 'mei@utm.my') = 0 and (select count(*) from profiles) = 3, 'US22 a user deletes their own account and no other');
+select pg_temp.ok((select status = 'cancelled' and user_id is null from bookings where facility_id = '22222222-0000-4000-8000-000000000001'
+  and lower(slot) = (select t10 from t) + interval '5 hours'), 'US22 their upcoming booking is cancelled');
+delete from bookings where facility_id = '22222222-0000-4000-8000-000000000001' and lower(slot) = (select t10 from t) + interval '5 hours';
+select pg_temp.as_user(null);
+select pg_temp.password_entered(null);
 
 -- The admin has cancelled bookings and made closures and events: this used to block deletion.
 delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000003';
