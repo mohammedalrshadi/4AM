@@ -1,6 +1,6 @@
 # database/ — Supabase schema, access rules, seed and tests
 
-Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-47 and FB-48 (Sprint 3)
+Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-39, FB-47 and FB-48 (Sprint 3)
 
 | File | What it does |
 |---|---|
@@ -8,8 +8,9 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 | `migrations/002_sprint2_bookings.sql` | F3/F4: `bookings` with an **exclusion constraint** (no overlapping bookings), `closures` (haze, maintenance…), `slot_changes` feed for Realtime; functions `get_availability`, `create_booking`, `cancel_booking`, `create_closure`, `lift_closure` |
 | `migrations/003_permissions_and_account_deletion.sql` | Visitors who aren't signed in can't call any function or read any table; signed-in users get only what the app needs; deleting an account cancels its upcoming bookings and keeps past ones without a name |
 | `migrations/004_facility_settings_and_audit_log.sql` | `update_facility`: the only way to change a facility's details, rules and hours (admins only, all or nothing); `audit_log`: every admin action, readable by admins and not editable from the app |
+| `migrations/005_notices.sql` | `notices`: written by a trigger together with every booking and cancellation, so none can be missed; users see only their own and can only mark them as read. What a user did themself starts as read |
 | `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
-| `tests/` | 91 checks plus two concurrency tests (20 requests for one slot; booking while the account is being deleted), on plain PostgreSQL |
+| `tests/` | 102 checks plus two concurrency tests (20 requests for one slot; booking while the account is being deleted), on plain PostgreSQL |
 
 ## Set up Supabase
 
@@ -30,7 +31,7 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 PSQL="psql -h localhost -U postgres" ./database/tests/run_tests.sh
 ```
 
-They create a scratch database, add a small stand-in for Supabase's `auth` schema, run every migration twice (to prove they are re-runnable), then check the rules (UTM domains, roles, RLS, every booking rule, closures, permissions, facility settings, audit log, account deletion) and fire 20 simultaneous bookings at one slot: exactly one succeeds.
+They create a scratch database, add a small stand-in for Supabase's `auth` schema, run every migration twice (to prove they are re-runnable), then check the rules (UTM domains, roles, RLS, every booking rule, closures, permissions, facility settings, audit log, notices, account deletion) and fire 20 simultaneous bookings at one slot: exactly one succeeds.
 
 ## Permissions: what each new migration must do
 

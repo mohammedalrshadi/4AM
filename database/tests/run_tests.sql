@@ -129,6 +129,7 @@ select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, 
   and not has_table_privilege('authenticated', 'facilities', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'operating_hours', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'audit_log', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'notices', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'profiles', 'insert, delete, truncate'), 'NFR-S1 bookings, closures, facilities, accounts and the log change only through functions');
 set role supabase_auth_admin;
 select pg_temp.ok(public.hook_before_user_created('{"user":{"email":"x@gmail.com"}}') ? 'error'
@@ -192,6 +193,39 @@ select pg_temp.ok(update_facility('22222222-0000-4000-8000-000000000005', '{"slo
 select pg_temp.ok((select count(*) from audit_log) = 7, 'US21 saving without changes logs nothing');
 select pg_temp.fails($$delete from audit_log$$, 'permission denied', 'US21 an admin cannot delete log entries');
 reset role;
+
+-- ---------- Sprint 3: notices (US16) ----------
+-- Siti makes three bookings and cancels one; the admin cancels one and closes the court of the other.
+delete from notices;
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select count(*) from create_booking('22222222-0000-4000-8000-000000000006', (select t10 from t), 1);
+select count(*) from create_booking('22222222-0000-4000-8000-000000000007', (select t10 from t), 1);
+select count(*) from create_booking('22222222-0000-4000-8000-000000000007', (select t10 from t) + interval '3 hours', 1);
+select pg_temp.ok((select string_agg(kind, ' ') = 'booking.confirmed booking.confirmed booking.confirmed' and bool_and(read_at is not null) from notices), 'US16 each booking gives a notice, already read because the user made it');
+select count(*) from cancel_booking((select id from bookings where facility_id = '22222222-0000-4000-8000-000000000007' and lower(slot) = (select t10 from t) + interval '3 hours'));
+select pg_temp.ok((select kind = 'booking.cancelled' and read_at is not null from notices order by id desc limit 1), 'US16 cancelling your own booking gives a notice, already read');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000007', (select t10 from t), 1)$$, 'SLOT_TAKEN', 'US16 (setup) a refused booking');
+select pg_temp.ok((select count(*) from notices) = 0, 'US16 a refused booking gives no notice, and nobody sees another user''s notices');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select count(*) from cancel_booking((select id from bookings where facility_id = '22222222-0000-4000-8000-000000000006' and status = 'confirmed'), 'Net broken');
+select count(*) from create_closure('facility', '22222222-0000-4000-8000-000000000007', (select t10 from t), (select t10 from t) + interval '1 hour', 'maintenance', 'Floor');
+select pg_temp.ok((select count(*) from notices) = 0, 'US16 not even an admin sees another user''s notices');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select string_agg(n.kind || ' ' || b.cancel_reason, ', ' order by n.id) from notices n join bookings b on b.id = n.booking_id where n.read_at is null)
+  = 'booking.cancelled Net broken, booking.cancelled Closure: maintenance: Floor', 'US16 a cancellation by an admin and a closure each give an unread notice with the reason');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+update notices set read_at = now();
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select count(*) from notices where read_at is null) = 2, 'US16 nobody can mark another user''s notices as read');
+update notices set read_at = now() where read_at is null;
+select pg_temp.ok((select count(*) from notices where read_at is null) = 0, 'US16 a user marks their own notices as read');
+select pg_temp.fails($$update notices set kind = 'booking.confirmed'$$, 'permission denied', 'US16 a notice cannot be changed');
+select pg_temp.fails($$delete from notices$$, 'permission denied', 'US16 a notice cannot be deleted from the app');
+reset role;
+delete from bookings where facility_id in ('22222222-0000-4000-8000-000000000006', '22222222-0000-4000-8000-000000000007');
+
 create temp table log_before as select count(*) as n from audit_log;
 delete from bookings where facility_id = '22222222-0000-4000-8000-000000000005';
 
@@ -204,6 +238,7 @@ create temp table before_delete as select count(*) as bookings, (select count(*)
 
 delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000002';
 select pg_temp.ok((select count(*) from profiles where id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0, 'US22 the profile is deleted with the account');
+select pg_temp.ok((select count(*) from notices where user_id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0, 'US16 a deleted account leaves no notices');
 select pg_temp.ok((select status = 'cancelled' and cancel_reason = 'Account deleted' and user_id is null from bookings
   where facility_id = '22222222-0000-4000-8000-000000000001' and lower(slot) = (select t10 from t)), 'US22 upcoming bookings are cancelled');
 select pg_temp.ok((select status = 'confirmed' and user_id is null from bookings where id = 'cccccccc-0000-4000-8000-000000000002'), 'US22 past bookings are kept without a name');
