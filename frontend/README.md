@@ -41,6 +41,6 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 ## Tests and build
 
 ```bash
-npm test          # 47 tests: validation, password reset, session renewal, facility form, events, dashboard figures, Malaysia time, BM/EN completeness
+npm test          # 48 tests: validation, password reset, session renewal, facility form, events, dashboard figures, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```
