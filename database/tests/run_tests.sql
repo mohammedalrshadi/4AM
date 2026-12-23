@@ -446,3 +446,78 @@ select pg_temp.ok((select count(*) from bookings) = (select bookings from before
 select pg_temp.ok((select count(*) from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001'
   and cancelled_by is null and cancel_reason like 'Closure: haze%') = 1, 'US22 the user still has the reason after the admin leaves');
 select pg_temp.ok((select count(*) from audit_log where actor_id is null) = (select n from log_before), 'US21 log entries stay after the admin leaves, without a name');
+
+-- ---------- Sprint 3: emails and reminders (US16) ----------
+-- Siti and Ali. Times are relative to now, so the bookings are inserted directly.
+delete from notices;
+insert into bookings (id, facility_id, user_id, slot, created_at) values
+  ('dddddddd-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', tstzrange(now() + interval '119 minutes', now() + interval '3 hours'), now() - interval '1 day'),
+  ('dddddddd-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000001', tstzrange(now() + interval '130 minutes', now() + interval '3 hours'), now() - interval '1 day'),
+  ('dddddddd-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', tstzrange(now() + interval '90 minutes', now() + interval '3 hours'), now()),
+  ('dddddddd-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000006', 'aaaaaaaa-0000-4000-8000-000000000001', tstzrange(now() - interval '10 minutes', now() + interval '1 hour'), now() - interval '1 day');
+insert into events (id, title_en, title_ms, sport, facility_id, starts_at, ends_at, capacity, registration_deadline) values
+  ('eeeeeeee-0000-4000-8000-000000000001', 'Cup', 'Piala', 'futsal', '22222222-0000-4000-8000-000000000002', now() + interval '1 hour', now() + interval '2 hours', 1, now());
+insert into event_registrations (event_id, user_id, status) values
+  ('eeeeeeee-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'registered'),
+  ('eeeeeeee-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000004', 'waitlisted');
+update notices set created_at = now() - interval '5 hours' where event_id is not null;
+select add_reminders();
+select add_reminders();
+select pg_temp.ok((select string_agg(kind || ' ' || coalesce(right(booking_id::text, 1), 'event') || ' ' || right(user_id::text, 1), ', ' order by id) from notices where kind like '%.reminder')
+  = 'booking.reminder 1 1, event.reminder event 1', 'US16 one reminder two hours before: not earlier, not for a booking made just now, not after the start, not for the waitlist');
+select pg_temp.ok((select bool_and(read_at is null) from notices where kind like '%.reminder'), 'US16 a reminder is an unread notice');
+
+create temp table mail (n int, x jsonb);
+insert into mail select 1, claim_emails(100);
+select pg_temp.ok((select string_agg(i ->> 'kind', ', ' order by (i ->> 'id')::int) from mail, jsonb_array_elements(x) i where n = 1)
+  = 'booking.confirmed, booking.confirmed, booking.confirmed, event.registered, event.waitlisted, booking.reminder, event.reminder', 'US16 every notice becomes an email, except about a booking that has started');
+select pg_temp.ok((select i ->> 'email' = 'siti@graduate.utm.my' and i ->> 'name' = 'Siti' and i ->> 'language' = 'en' and i ->> 'facility_ms' is not null
+  and i ->> 'reference' like '4S-%' and (i ->> 'start')::timestamptz > now() from mail, jsonb_array_elements(x) i where n = 1 and i ->> 'kind' = 'booking.reminder'), 'US16 an email has the name, address, language, place, time and reference');
+select pg_temp.ok(claim_emails(100) = '[]', 'US16 a claimed email is not handed out again');
+select email_sent((select min(id) from notices where kind = 'booking.confirmed'));
+update notices set email_tried_at = now() - interval '11 minutes';
+insert into mail select 2, claim_emails(100);
+select pg_temp.ok((select jsonb_array_length(x) from mail where n = 2) = 6, 'US16 emails that were not sent are tried again after 10 minutes, sent ones are not');
+update notices set email_tried_at = now() - interval '11 minutes';
+select pg_temp.ok(claim_emails(100) = '[]', 'US16 the wait doubles after each failure');
+update notices set email_tried_at = null, email_tries = 0;
+select pg_temp.ok((select jsonb_array_length(claim_emails(2))) = 2, 'US16 a run takes no more than its limit');
+
+update notices set email_tried_at = null, email_tries = 0;
+update bookings set status = 'cancelled', cancelled_by = user_id, cancel_reason = 'My private note' where id = 'dddddddd-0000-4000-8000-000000000001';
+update bookings set status = 'cancelled', cancel_reason = 'Closure: haze' where id = 'dddddddd-0000-4000-8000-000000000002';
+delete from event_registrations where event_id = 'eeeeeeee-0000-4000-8000-000000000001' and status = 'registered';
+insert into mail select 3, claim_emails(100);
+select pg_temp.ok((select string_agg((i ->> 'kind') || coalesce(' ' || (i ->> 'reason'), ''), ', ' order by (i ->> 'id')::int) from mail, jsonb_array_elements(x) i where n = 3)
+  = 'booking.confirmed, booking.cancelled, booking.cancelled Closure: haze, event.promoted', 'US16 out-of-date news is not sent, and only the office''s reason is');
+update notices set email_tried_at = null, email_tries = 0, created_at = now() - interval '25 hours';
+select pg_temp.ok(claim_emails(100) = '[]', 'US16 after a day an email is given up');
+
+-- ---------- Sprint 3: booking history older than one year (NFR-P3) ----------
+delete from notices;
+insert into bookings (id, facility_id, user_id, slot, status, cancelled_by, cancel_reason)
+select ('ffffffff-0000-4000-8000-00000000000' || n)::uuid, '22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001',
+  tstzrange(now() - age, now() - age + interval '1 hour'), status, by_user::uuid, reason
+from (values
+  (1, interval '1 year 1 day', 'confirmed', null, null),
+  (2, interval '1 year 2 days', 'cancelled', 'aaaaaaaa-0000-4000-8000-000000000001', 'My private note'),
+  (3, interval '1 year 3 days', 'cancelled', 'aaaaaaaa-0000-4000-8000-000000000004', 'Net broken'),
+  (4, interval '364 days', 'confirmed', null, null)) v (n, age, status, by_user, reason);
+update profiles set role = 'admin' where email = 'ali@graduate.utm.my';
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000004');
+create temp table report as select usage_report((now() - interval '1 year 5 days')::date, (now() - interval '1 year')::date) as x;
+create temp table feed as select count(*) as n from slot_changes;
+select pg_temp.ok((select count(*) from notices) = 4, 'NFR-P3 (setup) notices about the old bookings');
+select pg_temp.ok(anonymise_old_bookings() = 3, 'NFR-P3 bookings older than one year are anonymised');
+select pg_temp.ok((select string_agg(right(id::text, 1) || ' ' || status || ' ' || coalesce(cancel_reason, '-'), ', ' order by id) from bookings
+  where id::text like 'ffffffff%' and user_id is null and cancelled_by is null) = '1 confirmed -, 2 cancelled -, 3 cancelled Net broken', 'NFR-P3 no name, no canceller and no note of the user is left');
+select pg_temp.ok((select count(*) from notices) = 1 and (select user_id is not null from bookings where id = 'ffffffff-0000-4000-8000-000000000004'), 'NFR-P3 their notices are gone, and newer bookings keep their name');
+select pg_temp.ok(usage_report((now() - interval '1 year 5 days')::date, (now() - interval '1 year')::date) = (select x from report)
+  and (select x::text like '%"cancelled_by_user": 1%' and x::text like '%"cancelled_by_office": 1%' from report), 'NFR-P3 the usage report stays the same');
+select pg_temp.ok((select count(*) from slot_changes) = (select n from feed), 'NFR-P3 anonymising sends no live updates');
+select pg_temp.ok(anonymise_old_bookings() = 0, 'NFR-P3 a second run has nothing to do');
+select pg_temp.ok((select bool_and(has_function_privilege('service_role', f, 'execute') and not has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
+  from unnest(array['add_reminders()', 'claim_emails(integer)', 'email_sent(bigint)', 'anonymise_old_bookings()']) f), 'NFR-S1 only the scheduled job can call its functions');
+delete from bookings where id::text like 'dddddddd%' or id::text like 'ffffffff%';
+delete from events where id::text like 'eeeeeeee%';
+update profiles set role = 'student' where email = 'ali@graduate.utm.my';

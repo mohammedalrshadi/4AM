@@ -12,16 +12,18 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 | `migrations/006_events.sql` | `events` and `event_registrations`. An event reserves its time as a row in `bookings`, so events and bookings can't overlap. Freed places go to the waitlist in order, also when an account is deleted; a closure cancels the event and tells everyone |
 | `migrations/007_usage_report.sql` | `usage_report`: how much of each facility's opening time was used, hour by hour, and who cancelled bookings. Admins only, up to a year at a time, no names |
 | `migrations/008_my_data.sql` | `my_data`: everything stored about the caller. `delete_my_account`: deletes the caller's own account if the password was entered in the last five minutes; the only admin can't leave |
+| `migrations/009_emails_and_retention.sql` | Functions for the scheduled email job, closed to users: reminders two hours before, the queue of emails to send, and anonymising bookings older than one year |
 | `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
-| `tests/` | 173 checks plus four concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted; the last two admins leaving at once), on plain PostgreSQL |
+| `tests/` | 191 checks plus five concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted; the last two admins leaving at once; ten email runs at once), on plain PostgreSQL |
 
 ## Set up Supabase
 
 1. Create a project in the **Southeast Asia (Singapore)** region (the region cannot be changed later).
-2. **SQL Editor:** run the files in `migrations/` in number order, then `seed/001_facilities.sql`. If you ever re-run one, run every later one again after it: they replace parts of the earlier files.
+2. **SQL Editor:** run the files in `migrations/` in number order, then `seed/001_facilities.sql`. If you ever re-run one, run every later one again after it: they replace parts of the earlier files. Once the first reminder exists, 006 refuses to run again; write a new migration instead.
 3. **Authentication → Hooks → Before User Created:** choose Postgres function `public.hook_before_user_created`.
 4. **Authentication → Sign In / Providers → Email:** keep *Confirm email* ON. Set up custom SMTP (the built-in mailer sends only 2 emails per hour), and keep *Email OTP expiration* at 3600 seconds, the hour our email promises.
    - **Authentication → URL Configuration → Site URL:** the address of the app. Links in emails start with it.
+   - **Authentication → Emails → Confirm sign up:** paste `backend/email-templates/confirm-email.html`.
    - **Authentication → Emails → Reset password:** paste `backend/email-templates/reset-password.html`; the subject is in its first line. Without it, reset links don't open our page.
 5. **Project Settings → API:** copy the Project URL and anon key into `backend/.env` and `frontend/.env`.
 6. Make the first admin in the SQL Editor:

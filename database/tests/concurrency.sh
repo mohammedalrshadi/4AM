@@ -54,3 +54,10 @@ done <<< "$admins"
 wait
 left=$($PSQL -t -A -c "select count(*) from profiles where role = 'admin'")
 [ "$left" = "1" ] && echo "ok - US22 two admins who leave at once: one stays" || { echo "FAIL - US22 admins left: $left"; exit 1; }
+
+# US16: ten runs of the email job at the same moment. No email may be handed out twice.
+$PSQL -q -c "update notices set email_tried_at = null, email_tries = 0"
+due=$($PSQL -q -t -A -c "begin; select jsonb_array_length(claim_emails(1000)); rollback" | grep -E '^[0-9]+$')
+claimed=$(for _ in $(seq 1 10); do $PSQL -t -A -c "select i ->> 'id' from jsonb_array_elements(claim_emails(3)) i" & done; wait)
+total=$(echo "$claimed" | wc -l); distinct=$(echo "$claimed" | sort -u | wc -l)
+[ "$total" -ge 3 ] && [ "$total" -eq "$distinct" ] && [ "$total" -le "$due" ] && echo "ok - US16 ten email runs at once: $total emails, none twice" || { echo "FAIL - US16 email race: $total claimed, $distinct distinct, $due due"; exit 1; }
