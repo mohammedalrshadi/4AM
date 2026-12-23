@@ -11,7 +11,8 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 | `migrations/005_notices.sql` | `notices`: written by a trigger together with every booking and cancellation, so none can be missed; users see only their own and can only mark them as read. What a user did themself starts as read |
 | `migrations/006_events.sql` | `events` and `event_registrations`. An event reserves its time as a row in `bookings`, so events and bookings can't overlap. Freed places go to the waitlist in order, also when an account is deleted; a closure cancels the event and tells everyone |
 | `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
-| `tests/` | 152 checks plus three concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted), on plain PostgreSQL |
+| `migrations/007_usage_report.sql` | `usage_report`: how much of each facility's opening time was used, hour by hour, and who cancelled bookings. Admins only, up to a year at a time, no names |
+| `tests/` | 162 checks plus three concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted), on plain PostgreSQL |
 
 ## Set up Supabase
 

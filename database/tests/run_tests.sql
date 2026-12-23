@@ -123,7 +123,7 @@ select pg_temp.ok((select count(*) from pg_class c where c.relnamespace = 'publi
 select pg_temp.ok((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   and has_function_privilege('authenticated', p.oid, 'execute'))
-  = 'cancel_booking cancel_event create_booking create_closure create_event event_counts get_availability is_admin lift_closure register_for_event unregister_from_event update_event update_facility', 'NFR-S1 signed-in users can call only the app''s own functions');
+  = 'cancel_booking cancel_event create_booking create_closure create_event event_counts get_availability is_admin lift_closure register_for_event unregister_from_event update_event update_facility usage_report', 'NFR-S1 signed-in users can call only the app''s own functions');
 select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'closures', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'facilities', 'insert, update, delete, truncate')
@@ -318,6 +318,59 @@ select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
 select register_for_event(pg_temp.ev(3));
 reset role;
 delete from bookings where facility_id = '22222222-0000-4000-8000-000000000006' and event_id is null;
+
+-- ---------- Sprint 3: usage report (US19) ----------
+-- Dates long past, so nothing above is counted: Monday 6 to Sunday 12 January 2025 at the
+-- shared court (3), open 08:00-10:00 every day.
+create temp table saved_facilities as select id, is_active from facilities;
+update facilities set is_active = true;
+create temp table saved_hours as select * from operating_hours where facility_id = '22222222-0000-4000-8000-000000000003';
+delete from operating_hours where facility_id = '22222222-0000-4000-8000-000000000003';
+insert into operating_hours (facility_id, day_of_week, open_time, close_time)
+  select '22222222-0000-4000-8000-000000000003', d, '08:00', '10:00' from generate_series(0, 6) d;
+create function pg_temp.slot(day text, a text, b text) returns tstzrange language sql as $$
+  select tstzrange((day || ' ' || a || '+08')::timestamptz, (day || ' ' || b || '+08')::timestamptz) $$;
+create function pg_temp.usage(a date, b date) returns jsonb language sql as $$
+  select x from jsonb_array_elements(usage_report(a, b)) x where x ->> 'facility_id' = '22222222-0000-4000-8000-000000000003' $$;
+insert into bookings (facility_id, user_id, slot, status, cancelled_by, cancel_reason) values
+  ('22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', pg_temp.slot('2025-01-06', '08:30', '10:00'), 'confirmed', null, null),
+  ('22222222-0000-4000-8000-000000000003', null, pg_temp.slot('2025-01-12', '09:00', '10:00'), 'confirmed', null, null),
+  ('22222222-0000-4000-8000-000000000003', null, pg_temp.slot('2025-01-13', '08:00', '09:00'), 'confirmed', null, null),
+  ('22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', pg_temp.slot('2025-01-07', '08:00', '09:00'), 'cancelled', 'aaaaaaaa-0000-4000-8000-000000000001', 'Closure: my own words'),
+  ('22222222-0000-4000-8000-000000000003', null, pg_temp.slot('2025-01-07', '08:00', '09:00'), 'cancelled', null, 'Account deleted'),
+  ('22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', pg_temp.slot('2025-01-07', '08:00', '09:00'), 'cancelled', 'aaaaaaaa-0000-4000-8000-000000000003', 'Net broken'),
+  ('22222222-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', pg_temp.slot('2025-01-08', '08:00', '09:00'), 'cancelled', 'aaaaaaaa-0000-4000-8000-000000000003', 'Closure: haze');
+-- Two overlapping closures on the 8th (09:00 on), and a lifted one on the 9th.
+insert into closures (scope, facility_id, period, reason_category, active) values
+  ('facility', '22222222-0000-4000-8000-000000000003', pg_temp.slot('2025-01-08', '09:00', '12:00'), 'haze', true),
+  ('all', null, pg_temp.slot('2025-01-08', '09:30', '11:00'), 'haze', true),
+  ('all', null, pg_temp.slot('2025-01-09', '00:00', '23:00'), 'other', false);
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.fails($$select usage_report('2025-01-06', '2025-01-12')$$, 'NOT_ADMIN', 'US19 only admins see the usage report');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.ok(pg_temp.usage('2025-01-06', '2025-01-12') -> 'hours'
+  = '[{"hour": 8, "open_minutes": 420, "used_minutes": 30}, {"hour": 9, "open_minutes": 360, "used_minutes": 120}]', 'US19 use by hour: part hours, first and last day, closures and lifted closures');
+select pg_temp.ok(pg_temp.usage('2025-01-06', '2025-01-12') @> '{"bookings": 6, "events": 0, "cancelled_by_user": 2, "cancelled_by_office": 1, "cancelled_by_closure": 1}', 'US19 cancellations by user, office and closure');
+select pg_temp.ok(jsonb_array_length(usage_report('2025-01-06', '2025-01-12')) = (select count(*) from facilities where is_active), 'US19 a facility nobody booked is still listed');
+select pg_temp.ok(usage_report('2025-01-06', '2025-01-12')::text !~* 'siti|utm\.my|aaaaaaaa', 'US19 the report never says who booked');
+select pg_temp.fails($$select usage_report('2025-01-12', '2025-01-06')$$, 'INVALID_RANGE', 'US19 the last day cannot be before the first');
+select pg_temp.fails($$select usage_report('2024-01-01', '2025-01-06')$$, 'INVALID_RANGE', 'US19 at most a year at a time');
+reset role;
+update operating_hours set open_time = '09:00' where facility_id = '22222222-0000-4000-8000-000000000003';
+update facilities set is_active = false where id in ('22222222-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000004');
+set role authenticated;
+select pg_temp.ok(pg_temp.usage('2025-01-06', '2025-01-12') -> 'hours' -> 0 = '{"hour": 8, "open_minutes": 30, "used_minutes": 30}', 'US19 use outside today''s hours is never more than 100%');
+select pg_temp.ok(jsonb_array_length(usage_report('2025-01-06', '2025-01-12')) = (select count(*) + 1 from facilities where is_active), 'US19 a hidden facility appears only if it was booked');
+select pg_temp.ok((select (x ->> 'events')::int = 1 and (x ->> 'bookings')::int = 0 and (select sum((h ->> 'used_minutes')::int) from jsonb_array_elements(x -> 'hours') h) = 120
+  from jsonb_array_elements(usage_report((pg_temp.d(3) at time zone 'Asia/Kuala_Lumpur')::date, (pg_temp.d(3) at time zone 'Asia/Kuala_Lumpur')::date)) x
+  where x ->> 'facility_id' = '22222222-0000-4000-8000-000000000006'), 'US19 an event counts as use, but not as a booking');
+reset role;
+update facilities f set is_active = s.is_active from saved_facilities s where s.id = f.id;
+delete from bookings where facility_id = '22222222-0000-4000-8000-000000000003' and lower(slot) < '2025-02-01';
+delete from closures where lower(period) < '2025-02-01';
+delete from operating_hours where facility_id = '22222222-0000-4000-8000-000000000003';
+insert into operating_hours select * from saved_hours;
 
 create temp table log_before as select count(*) as n from audit_log;
 delete from bookings where facility_id = '22222222-0000-4000-8000-000000000005';
