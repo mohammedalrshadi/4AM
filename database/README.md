@@ -1,6 +1,6 @@
 # database/ — Supabase schema, access rules, seed and tests
 
-Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-39, FB-47 and FB-48 (Sprint 3)
+Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB-35 (Sprint 2), FB-37, FB-39, FB-47 and FB-48 (Sprint 3)
 
 | File | What it does |
 |---|---|
@@ -9,8 +9,9 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 | `migrations/003_permissions_and_account_deletion.sql` | Visitors who aren't signed in can't call any function or read any table; signed-in users get only what the app needs; deleting an account cancels its upcoming bookings and keeps past ones without a name |
 | `migrations/004_facility_settings_and_audit_log.sql` | `update_facility`: the only way to change a facility's details, rules and hours (admins only, all or nothing); `audit_log`: every admin action, readable by admins and not editable from the app |
 | `migrations/005_notices.sql` | `notices`: written by a trigger together with every booking and cancellation, so none can be missed; users see only their own and can only mark them as read. What a user did themself starts as read |
+| `migrations/006_events.sql` | `events` and `event_registrations`. An event reserves its time as a row in `bookings`, so events and bookings can't overlap. Freed places go to the waitlist in order, also when an account is deleted; a closure cancels the event and tells everyone |
 | `seed/001_facilities.sql` | 8 facilities from official UTM sources (UTM KL campus + Kolej Siswa Jaya). Hours are assumptions until confirmed |
-| `tests/` | 102 checks plus two concurrency tests (20 requests for one slot; booking while the account is being deleted), on plain PostgreSQL |
+| `tests/` | 152 checks plus three concurrency tests (20 requests for one slot; 20 people for 5 event places; booking while the account is being deleted), on plain PostgreSQL |
 
 ## Set up Supabase
 

@@ -123,13 +123,15 @@ select pg_temp.ok((select count(*) from pg_class c where c.relnamespace = 'publi
 select pg_temp.ok((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   and has_function_privilege('authenticated', p.oid, 'execute'))
-  = 'cancel_booking create_booking create_closure get_availability is_admin lift_closure update_facility', 'NFR-S1 signed-in users can call only the app''s own functions');
+  = 'cancel_booking cancel_event create_booking create_closure create_event event_counts get_availability is_admin lift_closure register_for_event unregister_from_event update_event update_facility', 'NFR-S1 signed-in users can call only the app''s own functions');
 select pg_temp.ok(not has_table_privilege('authenticated', 'bookings', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'closures', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'facilities', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'operating_hours', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'audit_log', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'notices', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'events', 'insert, update, delete, truncate')
+  and not has_table_privilege('authenticated', 'event_registrations', 'insert, update, delete, truncate')
   and not has_table_privilege('authenticated', 'profiles', 'insert, delete, truncate'), 'NFR-S1 bookings, closures, facilities, accounts and the log change only through functions');
 set role supabase_auth_admin;
 select pg_temp.ok(public.hook_before_user_created('{"user":{"email":"x@gmail.com"}}') ? 'error'
@@ -226,6 +228,97 @@ select pg_temp.fails($$delete from notices$$, 'permission denied', 'US16 a notic
 reset role;
 delete from bookings where facility_id in ('22222222-0000-4000-8000-000000000006', '22222222-0000-4000-8000-000000000007');
 
+-- ---------- Sprint 3: events (US17) ----------
+-- At the KSJ tennis court, on the days after tomorrow, 10:00-12:00.
+create function pg_temp.d(days int) returns timestamptz language sql as $$ select t10 + make_interval(days => days) from t $$;
+create function pg_temp.new_event(days int, places int, extra jsonb default '{}') returns uuid language sql as $$
+  select create_event('22222222-0000-4000-8000-000000000006', pg_temp.d(days), pg_temp.d(days) + interval '2 hours', jsonb_build_object(
+    'title_en', 'Cup ' || days, 'title_ms', 'Piala ' || days, 'sport', 'tennis', 'capacity', places,
+    'registration_deadline', pg_temp.d(days) - interval '1 day') || extra) $$;
+create function pg_temp.ev(days int) returns uuid language sql as $$ select id from events where title_en = 'Cup ' || days $$;
+create function pg_temp.regs(days int) returns text language sql security definer as $$
+  select coalesce(string_agg(p.full_name || ' ' || r.status, ', ' order by r.id), '') from public.event_registrations r join public.profiles p on p.id = r.user_id
+  where r.event_id = (select id from public.events where title_en = 'Cup ' || days) $$;
+delete from notices;
+set role authenticated;
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.fails($$select pg_temp.new_event(2, 1)$$, 'NOT_ADMIN', 'US17 only admins create events');
+select count(*) from create_booking('22222222-0000-4000-8000-000000000006', pg_temp.d(1) + interval '1 hour', 1);
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.fails($$select pg_temp.new_event(1, 1)$$, 'EVENT_CLASH', 'US17 an event cannot take a slot someone has booked');
+select pg_temp.ok((select count(*) from events) = 0, 'US17 a refused event leaves nothing behind');
+select pg_temp.ok(pg_temp.new_event(2, 1) is not null and pg_temp.new_event(3, 1) is not null and pg_temp.new_event(20, 5) is not null, 'US17 an admin creates events, also beyond the booking window');
+select pg_temp.fails($$select pg_temp.new_event(2, 1)$$, 'EVENT_CLASH', 'US17 two events cannot overlap');
+select pg_temp.fails(format('select create_event(%L, pg_temp.d(4) + %L, pg_temp.d(4) + %L, %L)', f, a, b,
+    jsonb_build_object('title_en', 'X', 'title_ms', 'X', 'sport', 'tennis', 'capacity', 5, 'registration_deadline', pg_temp.d(1)) || x), code, 'US17 refused: ' || why)
+from (values ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"capacity": 0}'::jsonb, 'INVALID_INPUT', 'no places'), ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"capacity": "many"}', 'INVALID_INPUT', 'text for a number'),
+  ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"title_ms": " "}', 'INVALID_INPUT', 'no Malay title'), ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"sport": "futsal"}', 'INVALID_INPUT', 'a sport the facility does not have'),
+  ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"registration_deadline": null}', 'INVALID_INPUT', 'no deadline'), ('22222222-0000-4000-8000-000000000006', '0h', '2h', '{"registration_deadline": "2999-01-01"}', 'DEADLINE_AFTER_START', 'deadline after the start'),
+  ('22222222-0000-4000-8000-000000000006', '2h', '0h', '{}', 'INVALID_RANGE', 'end before start'), ('22222222-0000-4000-8000-000000000006', '-7 days', '-166h', '{}', 'IN_PAST', 'in the past'),
+  ('22222222-0000-4000-8000-000000000006', '-4h', '2h', '{}', 'OUTSIDE_HOURS', 'before opening'), ('22222222-0000-4000-8000-000000000006', '0h', '26h', '{}', 'OUTSIDE_HOURS', 'over two days'),
+  ('22222222-0000-4000-8000-0000000000ff', '0h', '2h', '{}', 'FACILITY_NOT_FOUND', 'unknown facility')) v(f, a, b, x, code, why);
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.fails($$select create_booking('22222222-0000-4000-8000-000000000006', pg_temp.d(2) + interval '1 hour', 1)$$, 'SLOT_TAKEN', 'US17 nobody can book the time of an event');
+select pg_temp.ok((select string_agg(status || ' ' || coalesce(reason, '-'), ', ' order by slot_start) from get_availability('22222222-0000-4000-8000-000000000006', (pg_temp.d(2) at time zone 'Asia/Kuala_Lumpur')::date)
+  where slot_start between pg_temp.d(2) - interval '1 hour' and pg_temp.d(2) + interval '2 hours') = 'available -, closed event, closed event, available -', 'US17 the calendar shows the event');
+select pg_temp.fails($$update events set capacity = 99$$, 'permission denied', 'US17 events cannot be edited directly');
+
+-- ---------- Sprint 3: registration and waitlist (US18) ----------
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok(register_for_event(pg_temp.ev(2)) = 'registered', 'US18 a user registers');
+select pg_temp.fails($$select register_for_event(pg_temp.ev(2))$$, 'ALREADY_REGISTERED', 'US18 only once per event');
+select pg_temp.fails($$insert into event_registrations (event_id, user_id, status) values (pg_temp.ev(3), auth.uid(), 'registered')$$, 'permission denied', 'US18 nobody can skip the queue');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select pg_temp.ok(register_for_event(pg_temp.ev(2)) = 'waitlisted', 'US18 a full event puts the next user on the waitlist');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000004');
+select register_for_event(pg_temp.ev(2));
+select pg_temp.ok((select registered = 1 and waitlisted = 2 and my_status = 'waitlisted' and my_position = 2 from event_counts(array[pg_temp.ev(2)])), 'US18 a user sees how full it is and their place in the queue');
+select pg_temp.ok((select count(*) from event_registrations) = 1, 'US18 a user does not see who else registered');
+select pg_temp.ok((select registered = 0 and waitlisted = 0 and my_status is null from event_counts(array[pg_temp.ev(3)])), 'US18 an event without registrations is empty');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select unregister_from_event(pg_temp.ev(2));
+select pg_temp.ok(pg_temp.regs(2) = 'Lee registered, Ali waitlisted', 'US18 a freed place goes to the first in the queue');
+select pg_temp.fails($$select unregister_from_event(pg_temp.ev(2))$$, 'NOT_REGISTERED', 'US18 only registered users can leave');
+select pg_temp.ok((select count(*) from notices) = 1 + 1 and (select bool_and(read_at is not null) from notices), 'US16 registering gives a notice that is already read');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select pg_temp.ok((select string_agg(kind || case when read_at is null then ' unread' else '' end, ', ' order by id) from notices) = 'event.waitlisted, event.promoted unread', 'US16 moving up from the waitlist gives an unread notice');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.ok((select count(*) from event_registrations where event_id = pg_temp.ev(2)) = 2, 'US17 an admin sees who registered');
+select update_event(pg_temp.ev(2), '{"capacity": 3, "title_en": "Cup 2"}');
+select pg_temp.ok(pg_temp.regs(2) = 'Lee registered, Ali registered', 'US18 more places let the waitlist in');
+select pg_temp.fails($$select update_event(pg_temp.ev(2), '{"capacity": 1}')$$, 'CAPACITY_TOO_LOW', 'US17 not fewer places than people registered');
+select pg_temp.fails($$select update_event(pg_temp.ev(2), '{"starts_at": "2030-01-01"}')$$, 'INVALID_INPUT', 'US17 a published event cannot be moved');
+select pg_temp.fails($$select update_event(pg_temp.ev(2), jsonb_build_object('registration_deadline', pg_temp.d(9)))$$, 'DEADLINE_AFTER_START', 'US17 the deadline cannot be after the start');
+select update_event(pg_temp.ev(2), jsonb_build_object('registration_deadline', now()));
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.fails($$select register_for_event(pg_temp.ev(2))$$, 'REGISTRATION_CLOSED', 'US18 no registration after the deadline');
+select pg_temp.fails($$select update_event(pg_temp.ev(2), '{"capacity": 9}')$$, 'NOT_ADMIN', 'US17 only admins edit events');
+select pg_temp.fails($$select cancel_event(pg_temp.ev(2), 'x')$$, 'NOT_ADMIN', 'US17 only admins cancel events');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000003');
+select pg_temp.fails($$select cancel_event(pg_temp.ev(2), ' ')$$, 'REASON_REQUIRED', 'US17 cancelling an event needs a reason');
+select pg_temp.fails($$select cancel_booking((select id from bookings where event_id = pg_temp.ev(2)), 'x')$$, 'BOOKING_NOT_FOUND', 'US17 the event''s slots cannot be cancelled on their own');
+select cancel_event(pg_temp.ev(2), 'Not enough players');
+select pg_temp.fails($$select cancel_event(pg_temp.ev(2), 'again')$$, 'EVENT_CANCELLED', 'US17 an event is cancelled only once');
+select register_for_event(pg_temp.ev(20));
+select pg_temp.ok((select cancelled_count from create_closure('facility', '22222222-0000-4000-8000-000000000006', pg_temp.d(20), pg_temp.d(20) + interval '1 hour', 'haze', 'API')) = 1
+  , 'US17 a closure takes in the event');
+select pg_temp.ok((select status = 'cancelled' and cancel_reason = 'Closure: haze: API' from events where id = pg_temp.ev(20)), 'US17 closing the facility cancels the event');
+select pg_temp.fails($$select create_event('22222222-0000-4000-8000-000000000006', pg_temp.d(20), pg_temp.d(20) + interval '1 hour', '{}')$$, 'FACILITY_CLOSED', 'US17 no event while the facility is closed');
+select pg_temp.ok((select string_agg(action, ' ' order by id) from audit_log where action like 'event%') = 'event.created event.created event.created event.updated event.updated event.cancelled event.cancelled', 'US21 event changes are logged');
+select pg_temp.ok((select details ->> 'reason' = 'Not enough players' and details ->> 'notified' = '2' from audit_log where action = 'event.cancelled' order by id limit 1), 'US21 the log shows why an event was cancelled and how many were told');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000004');
+select pg_temp.ok((select kind = 'event.cancelled' and read_at is null from notices order by id desc limit 1), 'US16 everyone registered is told when an event is cancelled');
+select pg_temp.fails($$select register_for_event(pg_temp.ev(2))$$, 'EVENT_CANCELLED', 'US18 no registration for a cancelled event');
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select pg_temp.ok((select count(*) from create_booking('22222222-0000-4000-8000-000000000006', pg_temp.d(2), 1)) = 1, 'US17 a cancelled event frees its slots');
+-- Kept for the account-deletion checks: Lee has the only place, Siti is waiting.
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000002');
+select register_for_event(pg_temp.ev(3));
+select pg_temp.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select register_for_event(pg_temp.ev(3));
+reset role;
+delete from bookings where facility_id = '22222222-0000-4000-8000-000000000006' and event_id is null;
+
 create temp table log_before as select count(*) as n from audit_log;
 delete from bookings where facility_id = '22222222-0000-4000-8000-000000000005';
 
@@ -239,6 +332,7 @@ create temp table before_delete as select count(*) as bookings, (select count(*)
 delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000002';
 select pg_temp.ok((select count(*) from profiles where id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0, 'US22 the profile is deleted with the account');
 select pg_temp.ok((select count(*) from notices where user_id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0, 'US16 a deleted account leaves no notices');
+select pg_temp.ok(pg_temp.regs(3) = 'Siti registered', 'US18 a deleted account''s place goes to the waitlist');
 select pg_temp.ok((select status = 'cancelled' and cancel_reason = 'Account deleted' and user_id is null from bookings
   where facility_id = '22222222-0000-4000-8000-000000000001' and lower(slot) = (select t10 from t)), 'US22 upcoming bookings are cancelled');
 select pg_temp.ok((select status = 'confirmed' and user_id is null from bookings where id = 'cccccccc-0000-4000-8000-000000000002'), 'US22 past bookings are kept without a name');
@@ -248,7 +342,7 @@ select pg_temp.ok((select count(*) from create_booking('22222222-0000-4000-8000-
 reset role;
 delete from bookings where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and status = 'confirmed';
 
--- The admin has cancelled bookings and made closures: this used to block deletion.
+-- The admin has cancelled bookings and made closures and events: this used to block deletion.
 delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000003';
 select pg_temp.ok((select count(*) from profiles where role = 'admin') = 0, 'US22 an admin account with history can be deleted');
 select pg_temp.ok((select count(*) from bookings) = (select bookings from before_delete)
