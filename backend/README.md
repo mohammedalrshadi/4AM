@@ -42,6 +42,7 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | POST | `/api/events/:id/cancel` | admin | cancel with a reason, tell everyone registered, free the time |
 | GET | `/api/events/:id/registrations` | admin | who is registered or waiting, in order |
 | GET | `/api/admin/events` | admin | every event, past and cancelled ones included |
+| GET | `/api/admin/usage?from=&to=` | admin | use by facility and hour, and cancellations; totals only, no names (US19) |
 | GET | `/api/admin/facilities` | admin | every facility with its hours, hidden ones included (US20) |
 | PATCH | `/api/admin/facilities/:id` | admin | `{ settings, hours }`: only the settings to change; `hours` is the whole week, and a missing day is closed. Existing bookings are kept; `affectedBookings` counts those that no longer fit (US20) |
 | GET | `/api/admin/audit?before=` | admin | what admins changed, newest first, 50 at a time; pass `nextBefore` back as `before` (US21) |
@@ -52,4 +53,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 71 API tests with a fixed clock against the mock services.
+`npm test` runs 77 API tests with a fixed clock against the mock services.

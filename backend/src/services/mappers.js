@@ -137,6 +137,16 @@ export function mapAdminBooking(row) {
   return { ...mapBooking(row), holder: row.holder ? { name: row.holder.full_name, email: row.holder.email } : null };
 }
 
+// US19: one facility in the usage report. Minutes, not hours, so nothing is rounded.
+export const mapUsage = (row) => ({
+  facilityId: row.facility_id,
+  name: { en: row.name_en, ms: row.name_ms },
+  hours: row.hours.map((h) => ({ hour: h.hour, openMinutes: h.open_minutes, usedMinutes: h.used_minutes })),
+  events: row.events,
+  bookings: row.bookings,
+  cancelled: { user: row.cancelled_by_user, office: row.cancelled_by_office, closure: row.cancelled_by_closure },
+});
+
 export function mapClosure(row) {
   return {
     id: row.id,

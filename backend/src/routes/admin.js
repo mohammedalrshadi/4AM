@@ -3,12 +3,12 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { UUID_RE } from '../constants.js';
 import { AppError } from '../errors.js';
 import { errorBody } from '../messages.js';
-import { validateFacilityUpdate } from '../validation.js';
+import { validateFacilityUpdate, validateUsagePeriod } from '../validation.js';
 import { readBefore, toPage } from './paging.js';
 import { addDays, isDate, klDate, klToUtc } from '../time.js';
 
 // Admin-only endpoints: role check (TC05), one day's bookings (US14),
-// facility settings (US20), all events (US17) and the log of admin actions (US21).
+// facility settings (US20), all events (US17), the usage report (US19) and the log of admin actions (US21).
 export const AUDIT_PAGE = 50;
 
 export function adminRouter(services) {
@@ -52,6 +52,16 @@ export function adminRouter(services) {
   // US17: past and cancelled events too, latest first.
   router.get('/events', async (req, res) => {
     res.json({ events: await services.listEvents(req.auth.token, { all: true }) });
+  });
+
+  // US19: use by facility and hour, and cancellations, for ?from= to ?to=
+  // (Malaysian dates, both included). Totals only, no names.
+  router.get('/usage', async (req, res) => {
+    const { value, fields } = validateUsagePeriod(req.query);
+    if (Object.keys(fields).length) return res.status(400).json(errorBody('INVALID_INPUT', { fields }));
+    const facilities = await services.usageReport(req.auth.token, value);
+    // sample: the app then says on screen that the figures are not real.
+    res.json({ ...value, sample: Boolean(services.sampleData), facilities });
   });
 
   // US21: newest first, 50 at a time.

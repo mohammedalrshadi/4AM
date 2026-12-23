@@ -1,12 +1,12 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations (002 to 006). SAMPLE DATA ONLY: it is not
+// database/migrations (002 to 007). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage,
   closureApplies, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
@@ -182,9 +182,47 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     return row;
   }
 
+  // Like usage_report in 007, minute by minute: open during opening hours, not
+  // during a closure, and always while it was used.
+  function usageOf(f, from, to) {
+    const inPeriod = bookings.filter((b) => b.facility_id === f.id && klDate(Date.parse(b.start)) >= from && klDate(Date.parse(b.start)) <= to);
+    if (!f.is_active && !inPeriod.length) return null;
+    const kept = inPeriod.filter((b) => b.status === 'confirmed');
+    const closed = closures.filter((c) => closureApplies(c, f));
+    const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, open_minutes: 0, used_minutes: 0 }));
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      const midnight = klToUtc(day);
+      const minutes = new Uint8Array(1440); // 0 closed, 1 open, 2 used
+      const mark = (start, end, value) => minutes.fill(value, Math.max(0, (start - midnight) / 60000), Math.max(0, (end - midnight) / 60000));
+      const h = hoursOn(f, dayOfWeek(day));
+      if (h) minutes.fill(1, toMinutes(h.open), toMinutes(h.close));
+      for (const c of closed) mark(Date.parse(c.start), Date.parse(c.end), 0);
+      for (const b of kept) mark(Date.parse(b.start), Date.parse(b.end), 2);
+      minutes.forEach((value, m) => {
+        const row = hours[Math.floor(m / 60)];
+        if (value) row.open_minutes += 1;
+        if (value === 2) row.used_minutes += 1;
+      });
+    }
+    const made = inPeriod.filter((b) => !b.event_id);
+    const cancelledFor = (b) => {
+      if (b.status !== 'cancelled') return null;
+      if (b.cancelled_by === b.user_id || !b.cancel_reason) return 'user';
+      return b.cancel_reason.startsWith('Closure: ') ? 'closure' : 'office';
+    };
+    const cancelled = (who) => made.filter((b) => cancelledFor(b) === who).length;
+    return {
+      facility_id: f.id, name_en: f.name_en, name_ms: f.name_ms,
+      hours: hours.filter((x) => x.open_minutes),
+      events: kept.length - kept.filter((b) => !b.event_id).length, bookings: made.length,
+      cancelled_by_user: cancelled('user'), cancelled_by_office: cancelled('office'), cancelled_by_closure: cancelled('closure'),
+    };
+  }
+
   const services = {
     calls,
     now,
+    sampleData: true,
 
     async signUp({ email, password, fullName, matricNo, preferredLanguage }) {
       calls.signUp.push({ email, fullName, matricNo, preferredLanguage });
@@ -271,6 +309,11 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
         ? bookings.filter((b) => b.facility_id === f.id && b.status === 'confirmed' && Date.parse(b.start) > now() && !fits(b)).length : 0;
       log(u, 'facility.updated', f.id, { changes, affected, ...(hoursChanged ? { hours: [oldHours, newHours] } : {}) });
       return { facility: adminView(f), affectedBookings: affected };
+    },
+
+    async usageReport(token, { from, to }) {
+      needAdmin(token);
+      return facilities.map((f) => usageOf(f, from, to)).filter(Boolean).map(mapUsage);
     },
 
     async listAuditLog(token, { before, limit }) {
@@ -521,6 +564,32 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       sport: 'futsal', capacity: 10, registrationDeadline: new Date(klToUtc(day, 8 * 60)).toISOString(),
     });
     addRegistration(sample, 'u-staff');
+
+    // Made-up past use, so the dashboard has something to show: busier in the
+    // evening and at the first facilities. No user, as after an account is deleted.
+    const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    const REASONS = [null, null, 'Sample: court repair', 'Closure: haze'];
+    facilities.forEach((f, n) => {
+      for (let ago = 1; ago <= 90; ago += 1) {
+        const date = addDays(tomorrow, -1 - ago);
+        const close = toMinutes(hoursOn(f, dayOfWeek(date)).close);
+        HOURS.forEach((hour, i) => {
+          const chance = (hour >= 17 ? 60 : 22) - n * 5;
+          const roll = (ago * 37 + n * 53 + i * 71 + ago * i * 13) % 100; // the same every time
+          if (roll >= chance || (hour + 1) * 60 > close) return;
+          const id = randomUUID();
+          const reason = REASONS[(ago + n + i) % 4];
+          const gone = roll % 8 === 0;
+          bookings.push({
+            id, reference: reference(id), facility_id: f.id, user_id: null, event_id: null,
+            start: new Date(klToUtc(date, hour * 60)).toISOString(), end: new Date(klToUtc(date, (hour + 1) * 60)).toISOString(),
+            status: gone ? 'cancelled' : 'confirmed', created_at: new Date(klToUtc(date)).toISOString(),
+            cancelled_at: gone ? new Date(klToUtc(date)).toISOString() : null,
+            cancelled_by: gone && reason ? 'u-admin' : null, cancel_reason: gone ? reason : null,
+          });
+        });
+      }
+    });
   }
 
   return services;

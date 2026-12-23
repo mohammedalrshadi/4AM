@@ -1,4 +1,5 @@
 import { MATRIC_RE, UUID_RE, CLOSURE_SCOPES, CLOSURE_REASONS, SLOT_MINUTES, SPORTS, roleForEmail } from './constants.js';
+import { addDays, isDate } from './time.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
@@ -152,6 +153,18 @@ export function validateEvent(body) {
 export function validateEventUpdate(body) {
   const input = isObject(body) ? body : {};
   return applyRules(EVENT_EDIT_RULES, input, Object.keys(input));
+}
+
+// US19: at most a year at a time, as in the database.
+export function validateUsagePeriod(query) {
+  const value = { from: text(query.from), to: text(query.to) };
+  const fields = {};
+  for (const key of ['from', 'to']) if (!isDate(value[key])) fields[key] = 'invalid';
+  if (!Object.keys(fields).length) {
+    if (value.to < value.from) fields.to = 'end_before_start';
+    else if (value.to > addDays(value.from, 365)) fields.to = 'out_of_range';
+  }
+  return { value, fields };
 }
 
 export function validateClosure(body = {}) {

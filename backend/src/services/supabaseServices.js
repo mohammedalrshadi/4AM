@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage,
   parseRange, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 
@@ -166,6 +166,12 @@ export function createSupabaseServices({ url, anonKey }) {
       ]);
       if (e2) throw e2;
       return { facility: mapAdminFacility(row, closures), affectedBookings };
+    },
+
+    async usageReport(token, { from, to }) {
+      const { data, error } = await asUser(token).rpc('usage_report', { p_from: from, p_to: to });
+      if (error) throw rpcError(error);
+      return data.map(mapUsage);
     },
 
     async listAuditLog(token, { before, limit }) {
