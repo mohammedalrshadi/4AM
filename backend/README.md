@@ -53,8 +53,30 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 
 Errors always look like `{ "code": "SLOT_TAKEN", "error": "English message", "errorMs": "Mesej Bahasa Melayu" }` (`src/messages.js`).
 
-All reads and writes run as the signed-in user, so Supabase Row-Level Security and the database functions' checks apply. No service-role key is used.
+All reads and writes run as the signed-in user, so Supabase Row-Level Security and the database functions' checks apply. The API uses no service-role key; only the email job below has one.
+
+## Emails and reminders (US16)
+
+`src/email-job` is a small program that Cloudflare runs on a schedule. It has no web address.
+
+- **Every 2 minutes** it writes the reminders that are due (two hours before a booking or event) and emails every new notice, in both languages. An email that fails is tried again after 10 minutes, then 20, 40 and so on, for one day.
+- **Every day at 03:30** it anonymises bookings older than one year, as the privacy notice promises.
+
+It sends through [Brevo](https://www.brevo.com/features/email-api/), whose free plan allows 300 emails a day. To use another company, change `brevoSender` in `worker.js`.
+
+To set it up, after the Supabase steps in `database/README.md`:
+
+1. In Brevo, verify the sender address and create an API key. Brevo also recommends authenticating your own domain, so that emails don't land in spam.
+2. Fill in the addresses under `[vars]` in `src/email-job/wrangler.toml`.
+3. Set the two secrets. The command asks for the value, so it never ends up in a file:
+   ```bash
+   npx wrangler secret put SUPABASE_SECRET_KEY --config src/email-job/wrangler.toml   # Supabase → Project Settings → API keys → Secret key
+   npx wrangler secret put EMAIL_API_KEY --config src/email-job/wrangler.toml         # Brevo
+   ```
+4. `npx wrangler deploy --config src/email-job/wrangler.toml`
+
+The Supabase secret key can read and change everything. Keep it out of git, chats, `.env` files of the API, and the frontend.
 
 ## Tests
 
-`npm test` runs 89 API tests with a fixed clock against the mock services.
+`npm test` runs 100 tests of the API and the email job with a fixed clock against the mock services.

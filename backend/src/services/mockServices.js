@@ -1,6 +1,6 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations (002 to 008). SAMPLE DATA ONLY: it is not
+// database/migrations (002 to 009). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
@@ -222,7 +222,56 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     };
   }
 
+  // The functions of 009 for the email job (src/email-job). The one-year clean-up
+  // is left out: this data only lives while the program runs.
+  const HOUR = 3600 * 1000;
+  const startOf = (n) => Date.parse(n.booking_id ? bookings.find((b) => b.id === n.booking_id).start : events.find((e) => e.id === n.event_id).starts_at);
+  const dueSoon = (start) => Date.parse(start) > now() && Date.parse(start) <= now() + 2 * HOUR;
+  function stillTrue(n) {
+    if (n.kind.endsWith('.cancelled')) return true;
+    if (startOf(n) <= now()) return false;
+    if (n.booking_id) return bookings.find((b) => b.id === n.booking_id).status === 'confirmed';
+    const r = registrations.find((x) => x.event_id === n.event_id && x.user_id === n.user_id);
+    return events.find((e) => e.id === n.event_id).status === 'published' && r?.status === (n.kind === 'event.waitlisted' ? 'waitlisted' : 'registered');
+  }
+  const emailJob = {
+    async addReminders() {
+      for (const b of bookings) {
+        if (b.status === 'confirmed' && b.user_id && dueSoon(b.start) && Date.parse(b.created_at) < Date.parse(b.start) - 2 * HOUR
+          && !notices.some((n) => n.booking_id === b.id && n.kind === 'booking.reminder')) notify(b.user_id, 'booking.reminder', { booking_id: b.id }, null);
+      }
+      for (const e of events.filter((x) => x.status === 'published' && dueSoon(x.starts_at))) {
+        for (const r of inEvent(e, 'registered')) {
+          const mine = notices.filter((n) => n.user_id === r.user_id && n.event_id === e.id);
+          const toldJustNow = mine.some((n) => ['event.registered', 'event.promoted'].includes(n.kind) && Date.parse(n.created_at) >= Date.parse(e.starts_at) - 2 * HOUR);
+          if (!toldJustNow && !mine.some((n) => n.kind === 'event.reminder')) notify(r.user_id, 'event.reminder', { event_id: e.id }, null);
+        }
+      }
+    },
+    async claimEmails(limit) {
+      const due = notices.filter((n) => !n.emailed_at && Date.parse(n.created_at) > now() - 24 * HOUR
+        && (!n.email_tries || n.email_tried_at <= now() - (10 * 60000) * 2 ** (n.email_tries - 1)) && stillTrue(n)).slice(0, limit);
+      return due.map((n) => {
+        Object.assign(n, { email_tries: (n.email_tries ?? 0) + 1, email_tried_at: now() });
+        const u = users.get(n.user_id);
+        const b = bookings.find((x) => x.id === n.booking_id);
+        const e = events.find((x) => x.id === n.event_id);
+        const f = facilities.find((x) => x.id === (b ?? e).facility_id);
+        const byOffice = e ? n.kind === 'event.cancelled' : n.kind === 'booking.cancelled' && b.cancelled_by !== u.id;
+        return {
+          id: n.id, kind: n.kind, email: u.email, name: u.full_name, language: u.preferred_language, facility_en: f.name_en, facility_ms: f.name_ms,
+          start: b?.start ?? e.starts_at, end: b?.end ?? e.ends_at, reference: b?.reference ?? null,
+          event_id: e?.id ?? null, title_en: e?.title_en ?? null, title_ms: e?.title_ms ?? null, reason: byOffice ? (b ?? e).cancel_reason : null,
+        };
+      });
+    },
+    async emailSent(id) {
+      notices.find((n) => n.id === id).emailed_at = new Date(now()).toISOString();
+    },
+  };
+
   const services = {
+    emailJob,
     calls,
     outbox,
     now,

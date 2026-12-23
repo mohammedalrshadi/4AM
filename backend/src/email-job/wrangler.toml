@@ -1,0 +1,16 @@
+# Deploy with: npx wrangler deploy --config src/email-job/wrangler.toml   (setup steps: backend/README.md)
+name = "4sport-emails"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false # no web address: only the schedule starts it
+
+[triggers]
+# Every 2 minutes: reminders and emails. Every day at 03:30 in Kuala Lumpur: the clean-up.
+crons = ["*/2 * * * *", "30 19 * * *"]
+
+[vars]
+SUPABASE_URL = "https://your-project-ref.supabase.co"
+APP_URL = "https://your-app-address"
+EMAIL_FROM = "address-verified-in-brevo@example.com"
+# Never put these two here. Set them with `npx wrangler secret put NAME --config src/email-job/wrangler.toml`:
+# SUPABASE_SECRET_KEY, EMAIL_API_KEY
