@@ -1,11 +1,13 @@
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
+import { useNotices } from '../notices/NoticesContext.jsx';
 
 // Role-aware navigation (FB-28) with the BM/EN switch (NFR-U3).
 export function NavBar() {
   const { user, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const { unread } = useNotices();
   const navigate = useNavigate();
 
   return (
@@ -15,6 +17,9 @@ export function NavBar() {
         <nav className="nav-links" aria-label="Main">
           <NavLink to="/facilities">{t('nav.facilities')}</NavLink>
           <NavLink to="/my-bookings">{t('nav.myBookings')}</NavLink>
+          <NavLink to="/notices" aria-label={unread ? t('nav.noticesUnread', { n: unread }) : undefined}>
+            {t('nav.notices')}{unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : unread}</span>}
+          </NavLink>
           {user.role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
         </nav>
       )}

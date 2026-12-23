@@ -1,5 +1,14 @@
 import { expect, it } from 'vitest';
-import { cancelDeadline } from './bookings.js';
+import { translate } from '../i18n/I18nContext.jsx';
+import { cancelDeadline, cancelReasonText } from './bookings.js';
+
+it('US16 closure reasons are shown in the reader\'s language, and an admin\'s own words stay as written', () => {
+  const ms = (key) => translate('ms', key);
+  expect(cancelReasonText('Closure: haze: API 120', ms)).toBe('Jerebu: API 120');
+  expect(cancelReasonText('Closure: exam_week', ms)).toBe('Minggu peperiksaan');
+  expect(cancelReasonText('Closure: unknown', ms)).toBe('Closure: unknown');
+  expect(cancelReasonText('Broken goalpost', ms)).toBe('Broken goalpost');
+});
 
 it('FR4.5 the cancellation deadline follows the facility\'s cut-off', () => {
   const start = '2026-12-23T02:00:00.000Z';

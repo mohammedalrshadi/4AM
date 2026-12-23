@@ -4,7 +4,7 @@ import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { formatDate, formatTime } from '../lib/time.js';
-import { cancelDeadline } from '../lib/bookings.js';
+import { cancelDeadline, cancelReasonText } from '../lib/bookings.js';
 
 // F4: My Bookings, split into upcoming and past (FR4.7), with cancellation (FR4.5).
 export function MyBookingsPage() {
@@ -75,7 +75,7 @@ export function MyBookingsPage() {
                   <p>{when(b)}</p>
                   <p className="muted small">{t('my.ref')} {b.reference} · <span className={`status-tag ${b.status === 'cancelled' ? 'closed' : 'done'}`}>
                     {b.status === 'cancelled' ? t('status.cancelled') : t('status.completed')}</span></p>
-                  {b.cancelledByOther && b.cancelReason && <p className="notice small">{t('my.cancelledBy', { reason: b.cancelReason })}</p>}
+                  {b.cancelledByOther && b.cancelReason && <p className="notice small">{t('my.cancelledBy', { reason: cancelReasonText(b.cancelReason, t) })}</p>}
                 </div>
               </li>
             ))}

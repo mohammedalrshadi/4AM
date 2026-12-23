@@ -31,7 +31,8 @@ a { color: var(--green); }
 .navbar { display: flex; align-items: center; gap: 1.25rem; padding: 0.8rem 1.5rem; background: var(--navy); color: #f5f6f1; flex-wrap: wrap; }
 .brand { color: #5fd6a0; font-weight: 700; font-size: 1.3rem; text-decoration: none; }
 .brand-sub { color: #c9d3de; font-size: 0.8rem; font-weight: 600; margin-left: 0.2rem; }
-.nav-links { display: flex; gap: 1rem; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.nav-badge { margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: #5fd6a0; color: var(--navy); font-size: 0.8rem; font-weight: 700; }
 .nav-links a, .nav-user a { color: #c9d3de; text-decoration: none; padding: 0.3rem 0; }
 .nav-links a.active { color: #fff; border-bottom: 2px solid #5fd6a0; }
 .nav-user { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
@@ -51,6 +52,7 @@ a { color: var(--green); }
 .prose { max-width: 760px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.9rem; }
+.nowrap { white-space: nowrap; }
 .status { color: var(--muted); padding: 1rem 0; }
 .back-link { display: block; margin-bottom: 1rem; }
 .notice { background: var(--amber-bg); border-left: 4px solid var(--amber); padding: 0.6rem 0.9rem; border-radius: 6px; }
@@ -168,6 +170,8 @@ a { color: var(--green); }
 .log-list { list-style: none; margin: 0 0 1rem; padding: 0; }
 .log-list > li { padding: 1rem 0; border-top: 1px solid var(--line); }
 .log-list p { margin: 0; }
+.log-list p.notice { margin: 0.5rem 0; }
+.log-list > li.unread { border-left: 4px solid var(--focus); padding-left: 0.9rem; }
 .log-list h2 { font-size: 1.05rem; margin: 0.15rem 0 0.35rem; }
 .log-list ul { margin: 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
 

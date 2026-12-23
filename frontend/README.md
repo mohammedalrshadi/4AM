@@ -1,6 +1,6 @@
 # frontend/ — 4Sport React app
 
-Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-38 and FB-48 (Sprint 3)
+Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-38, FB-39 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -21,6 +21,7 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 | `/facilities/:id` | Detail: rules, hours, managing unit, source | F2 |
 | `/facilities/:id/book` | Live calendar: pick a date and consecutive slots, within the facility's rules | F3, F4 |
 | `/my-bookings` | Upcoming and past bookings, cancel | F4 |
+| `/notices` | Notices about your bookings (confirmed, cancelled, closed), with an unread badge in the navigation bar | US16 |
 | `/admin` | Haze / maintenance closures; cancel a single booking with a reason (admins only) | F7 (early), US14 |
 | `/admin/facilities`, `/admin/facilities/:id` | Edit a facility's details, booking rules and opening hours, or hide it (admins only) | US20 |
 | `/admin/log` | What admins changed, when and why (admins only) | US21 |
@@ -28,11 +29,12 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 - **Language:** EN/BM switch in the navigation bar, remembered on the device.
 - **Session:** renewed automatically before it expires (`src/lib/session.js`), so users stay signed in until they sign out.
 - **Time:** every time is shown in Malaysia time (MYT, UTC+8), whatever the device's time zone.
+- **Notices:** the unread badge is checked on every page change, when the user returns to the tab, and once a minute while the tab is visible. Emails and the 2-hour reminder are not built yet.
 - **Live updates:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, the calendar listens to Supabase Realtime. Without them, or if the connection drops, it refreshes every 10 seconds.
 
 ## Tests and build
 
 ```bash
-npm test          # 35 tests: validation, session renewal, facility form, Malaysia time, BM/EN completeness
+npm test          # 36 tests: validation, session renewal, facility form, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```

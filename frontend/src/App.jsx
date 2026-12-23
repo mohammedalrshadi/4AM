@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { NavBar } from './components/NavBar.jsx';
+import { NoticesProvider } from './notices/NoticesContext.jsx';
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
@@ -8,6 +9,7 @@ import { DirectoryPage } from './pages/DirectoryPage.jsx';
 import { FacilityDetailPage } from './pages/FacilityDetailPage.jsx';
 import { BookPage } from './pages/BookPage.jsx';
 import { MyBookingsPage } from './pages/MyBookingsPage.jsx';
+import { NoticesPage } from './pages/NoticesPage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
 import { AdminFacilitiesPage } from './pages/AdminFacilitiesPage.jsx';
 import { AdminFacilityEditPage } from './pages/AdminFacilityEditPage.jsx';
@@ -16,7 +18,7 @@ import { NotFoundPage } from './pages/NotFoundPage.jsx';
 
 export default function App() {
   return (
-    <>
+    <NoticesProvider>
       <NavBar />
       <main className="container">
         <Routes>
@@ -28,6 +30,7 @@ export default function App() {
           <Route path="/facilities/:id" element={<ProtectedRoute><FacilityDetailPage /></ProtectedRoute>} />
           <Route path="/facilities/:id/book" element={<ProtectedRoute><BookPage /></ProtectedRoute>} />
           <Route path="/my-bookings" element={<ProtectedRoute><MyBookingsPage /></ProtectedRoute>} />
+          <Route path="/notices" element={<ProtectedRoute><NoticesPage /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
           <Route path="/admin/facilities" element={<ProtectedRoute roles={['admin']}><AdminFacilitiesPage /></ProtectedRoute>} />
           <Route path="/admin/facilities/:id" element={<ProtectedRoute roles={['admin']}><AdminFacilityEditPage /></ProtectedRoute>} />
@@ -35,6 +38,6 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-    </>
+    </NoticesProvider>
   );
 }
