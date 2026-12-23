@@ -14,6 +14,7 @@ FUTSAL = "22222222-0000-4000-8000-000000000002"
 FIELD = "22222222-0000-4000-8000-000000000001"
 TENNIS = "22222222-0000-4000-8000-000000000004"
 kl = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(hours=8)
+day2 = (kl + datetime.timedelta(days=2)).strftime("%Y-%m-%d")
 tomorrow = (kl + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 results = []
 def check(cond, label):
@@ -22,7 +23,8 @@ def check(cond, label):
 def login(pg, email):
     pg.goto(B + "/login")
     pg.fill("#field-email", email); pg.fill("#field-password", "Password123")
-    pg.click("button[type=submit]"); pg.wait_for_selector(".facility-card")
+    pg.click("button[type=submit]"); pg.wait_for_selector(".home")
+    pg.goto(B + "/facilities"); pg.wait_for_selector(".facility-card")
 
 # Change the stored session: an expired or rejected access token, as after an hour (US05).
 SPOIL = """(expired) => {
@@ -54,7 +56,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{S1}/02-register-utm-only.png")
     pg.fill("#field-email", "aisyah@graduate.utm.my"); pg.fill("#field-matricNo", "A24MJ3099")
     pg.check("input[name=acceptPrivacy]"); pg.click("button[type=submit]")
-    pg.wait_for_selector(".facility-card")
+    pg.wait_for_selector(".home")
     check(pg.inner_text(".role-badge") == "Student", "FR1.3 new @graduate.utm.my account is a Student")
     pg.click("text=Sign out"); pg.wait_for_url("**/login")
 
@@ -195,14 +197,64 @@ with sync_playwright() as p:
     log = pa.inner_text(".log-list")
     check("Slot length (minutes): 60 → 120" in log and "Broken goalpost" in log and "Nurul Admin" in log, "US21 log shows who, what and why")
     pa.screenshot(path=f"{S3}/03-admin-activity-log.png", full_page=True)
+
+    # US17: an admin publishes an event with one place
+    pa.click(".admin-tabs >> text=Events"); pa.click("text=New event"); pa.wait_for_selector(".settings-form")
+    pa.click("text=Publish event"); pa.wait_for_selector(".form-error")
+    check(pa.locator(".settings-form .field-error").count() == 4, "US17 each missing field gets its own error")
+    pa.select_option("select[name=facilityId]", FUTSAL)
+    check(pa.input_value("select[name=sport]") == "futsal", "US17 only the facility's own sports are offered")
+    for k, v in {"titleEn": "Futsal Cup", "titleMs": "Piala Futsal", "descriptionEn": "Teams of five.", "descriptionMs": "Pasukan lima orang.", "capacity": "1",
+                 "start": f"{day2}T10:00", "end": f"{day2}T12:00", "registrationDeadline": f"{tomorrow}T23:00"}.items():
+        pa.fill(f"[name={k}]", v)
+    pa.click("text=Publish event"); pa.wait_for_selector(".success")
+    pg.goto(B + f"/facilities/{FUTSAL}/book?date={day2}"); pg.wait_for_selector(".slot")
+    check(pg.locator(".slot-closed:has-text('Official event')").count() == 2, "US17 the calendar shows the event's slots as taken by an event")
+
+    # US18: one user gets the place, the next waits and moves up
+    pg.goto(B + "/"); pg.wait_for_selector(".event-card")
+    check(pg.locator(".event-card").count() == 2 and "Futsal Cup" in pg.inner_text(".event-card >> nth=0"), "US17 the home page shows the next events")
+    pg.click("text=Futsal Cup"); pg.click(".event-action >> text=Register"); pg.wait_for_selector(".event-action .success")
+    pg.goto(B + "/"); pg.wait_for_selector(".booking-card")
+    check("Futsal Cup" in pg.inner_text(".booking-list"), "US18 the event is under 'Coming up for you'")
+    pg.screenshot(path=f"{S3}/07-home.png", full_page=True)
+    pg2.goto(B + "/events"); pg2.click("text=Piala Futsal"); pg2.click("button:has-text('Sertai senarai menunggu')"); pg2.wait_for_selector(".event-action >> text=nombor 1")
+    check(pg2.locator("button:has-text('Tarik diri')").count() == 1, "US18 a full event puts the next user on the waitlist, in Malay")
+    pg2.screenshot(path=f"{S3}/08-event-waitlist-bm.png", full_page=True)
+    pg.click("text=View event"); pg.click("text=Leave this event"); pg.click("text=Yes, leave")
+    expect(pg.locator("button:has-text('Join the waitlist')")).to_have_count(1)
+    check("1 of 1" in pg.inner_text(".facts"), "US18 a user leaves, and the place is taken at once")
+    pg2.evaluate("window.dispatchEvent(new Event('focus'))"); expect(pg2.locator(".nav-badge")).to_have_text("1")
+    pg2.reload(); pg2.wait_for_selector(".event-action .success")
+    check("Anda berdaftar" in pg2.inner_text(".event-action"), "US18 the first person waiting gets the place, with an unread notice")
+    pa.reload(); pa.wait_for_selector(".people-list li")
+    check(pa.locator(".success").count() == 0, "US17 'Event published' is not repeated after a reload")
+    check("Ali Hassan" in pa.inner_text(".people-list") and pa.locator(".people-list li").count() == 1, "US17 the admin sees who registered")
+    pa.screenshot(path=f"{S3}/09-admin-event.png", full_page=True)
+    pa.click("text=Cancel this event"); pa.click("text=Yes, cancel")
+    check(pa.locator(".confirm-box .field-error").count() == 1, "US17 cancelling an event needs a reason")
+    pa.fill("input[name=eventCancelReason]", "Not enough teams"); pa.click("text=Yes, cancel"); pa.wait_for_selector(".success")
+    pg2.goto(B + "/notices"); pg2.wait_for_selector(".log-list > li")
+    first = pg2.inner_text(".log-list > li >> nth=0")
+    check("Acara dibatalkan: Piala Futsal" in first and "Not enough teams" in first, "US17 everyone registered is told why the event was cancelled")
+    pg.goto(B + f"/facilities/{FUTSAL}/book?date={day2}"); pg.wait_for_selector(".slot")
+    check(pg.locator(".slot.slot-available").count() >= 11 and pg.locator(".slot.slot-closed").count() == 0, "US17 a cancelled event frees its slots")
+    pa.click("text=Activity log"); pa.wait_for_selector(".log-list > li")
+    check([x.split(":")[0] for x in pa.locator(".log-list h2").all_inner_texts()][:2] == ["Event cancelled", "Event published"], "US21 events are in the log")
     pa.set_viewport_size({"width": 360, "height": 780})
-    for path in ["/admin", "/admin/facilities", f"/admin/facilities/{TENNIS}", "/admin/log"]:
+    for path in ["/admin", "/admin/facilities", f"/admin/facilities/{TENNIS}", "/admin/events", "/admin/events/new", "/admin/log"]:
         pa.goto(B + path); pa.wait_for_selector(".admin-tabs"); pa.wait_for_timeout(300)
         w = pa.evaluate("document.documentElement.scrollWidth")
         check(w <= 360, f"NFR-U4 {path.replace(TENNIS, ':id')} fits 360px (scrollWidth={w})")
     pg2.set_viewport_size({"width": 360, "height": 780}); pg2.goto(B + "/notices"); pg2.wait_for_selector(".log-list > li")
     w = pg2.evaluate("document.documentElement.scrollWidth")
     check(w <= 360, f"NFR-U4 /notices fits 360px (scrollWidth={w})")
+    for path, ready in [("/", ".event-card"), ("/events", ".event-card")]:
+        pg2.goto(B + path); pg2.wait_for_selector(ready)
+        w = pg2.evaluate("document.documentElement.scrollWidth")
+        check(w <= 360, f"NFR-U4 {path} fits 360px (scrollWidth={w})")
+    pg2.screenshot(path=f"{S3}/10-events-mobile-bm.png", full_page=True)
+    pg2.goto(B + "/notices"); pg2.wait_for_selector(".log-list > li")
     pg2.screenshot(path=f"{S3}/06-notices-mobile-bm.png", full_page=True)
     pa.goto(B + f"/admin/facilities/{TENNIS}"); pa.click(".lang-switch >> text=BM"); pa.wait_for_selector(".settings-form")
     out = pa.evaluate("[...document.querySelectorAll('.settings-form input')].filter((i) => i.getBoundingClientRect().right > i.closest('form').getBoundingClientRect().right - 16 || (i.type === 'time' && i.scrollWidth > i.clientWidth + 1)).map((i) => [i.name, i.getBoundingClientRect().right, i.scrollWidth, i.clientWidth])")
