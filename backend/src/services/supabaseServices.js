@@ -1,12 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, parseRange, toDbHours, toDbSettings,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration,
+  parseRange, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 const FACILITY_COLUMNS = 'id, name_en, name_ms, sports, site, location, description_en, description_ms, indoor, court_count, managing_unit, contact_email, contact_phone, source, existence_confirmed, details_confirmed, slot_minutes, max_slots_per_booking, advance_days, max_active_bookings, cancel_cutoff_minutes, image_url';
 const ADMIN_FACILITY_COLUMNS = `${FACILITY_COLUMNS}, is_active, operating_hours(day_of_week, open_time, close_time)`;
+const EVENT_FIELDS = '*, facilities(name_en, name_ms)';
 const BOOKING_COLUMNS = '*, facilities(name_en, name_ms, cancel_cutoff_minutes)';
 
 function mapSession(session) {
@@ -33,6 +35,29 @@ export function createSupabaseServices({ url, anonKey }) {
     const { data, error } = await db.from('closures').select('*').eq('active', true);
     if (error) throw error;
     return data.map((c) => withRange(c, 'period')).filter((c) => Date.parse(c.end) > Date.now());
+  }
+
+  async function withCounts(db, rows) {
+    if (!rows.length) return [];
+    const { data, error } = await db.rpc('event_counts', { p_events: rows.map((r) => r.id) });
+    if (error) throw error;
+    const counts = new Map(data.map((c) => [c.event_id, c]));
+    return rows.map((row) => mapEvent(row, counts.get(row.id)));
+  }
+
+  async function readEvent(db, id) {
+    const { data, error } = await db.from('events').select(EVENT_FIELDS).eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new AppError('EVENT_NOT_FOUND');
+    return (await withCounts(db, [data]))[0];
+  }
+
+  // Runs one of the event functions, then returns the event as it is now.
+  async function changeEvent(token, id, fn, args) {
+    const db = asUser(token);
+    const { data, error } = await db.rpc(fn, args);
+    if (error) throw rpcError(error);
+    return readEvent(db, id ?? data);
   }
 
   return {
@@ -183,14 +208,60 @@ export function createSupabaseServices({ url, anonKey }) {
       return data.map((row) => mapBooking(withRange(row, 'slot')));
     },
 
+    async listEvents(token, { all = false } = {}) {
+      const db = asUser(token);
+      let query = db.from('events').select(EVENT_FIELDS).order('starts_at', { ascending: !all }).limit(100);
+      if (!all) query = query.eq('status', 'published').gt('ends_at', new Date().toISOString());
+      const { data, error } = await query;
+      if (error) throw error;
+      return withCounts(db, data);
+    },
+
+    async getEvent(token, id) {
+      return readEvent(asUser(token), id);
+    },
+
+    async createEvent(token, { facilityId, start, end, ...details }) {
+      return changeEvent(token, null, 'create_event', {
+        p_facility: facilityId, p_start: start, p_end: end, p_details: toDbEvent(details),
+      });
+    },
+
+    async updateEvent(token, id, details) {
+      return changeEvent(token, id, 'update_event', { p_event: id, p_details: toDbEvent(details) });
+    },
+
+    async cancelEvent(token, id, reason) {
+      return changeEvent(token, id, 'cancel_event', { p_event: id, p_reason: reason });
+    },
+
+    async registerForEvent(token, id) {
+      return changeEvent(token, id, 'register_for_event', { p_event: id });
+    },
+
+    async unregisterFromEvent(token, id) {
+      return changeEvent(token, id, 'unregister_from_event', { p_event: id });
+    },
+
+    // Row-Level Security shows other people's registrations to admins only.
+    async listRegistrations(token, id) {
+      const db = asUser(token);
+      const [{ data, error }] = await Promise.all([
+        db.from('event_registrations').select('status, created_at, user:profiles(full_name, email)').eq('event_id', id).order('id'),
+        readEvent(db, id),
+      ]);
+      if (error) throw error;
+      return data.map(mapRegistration);
+    },
+
     // Row-Level Security limits all three to the user's own notices.
     async listNotices(token, { before, limit }) {
-      let query = asUser(token).from('notices').select(`*, booking:bookings(${BOOKING_COLUMNS})`)
+      let query = asUser(token).from('notices').select(`*, booking:bookings(${BOOKING_COLUMNS}), event:events(${EVENT_FIELDS})`)
         .order('id', { ascending: false }).limit(limit);
       if (before) query = query.lt('id', before);
       const { data, error } = await query;
       if (error) throw error;
-      return data.map((row) => mapNotice({ ...row, booking: withRange(row.booking, 'slot') }));
+      return data.map((row) => mapNotice({ ...row, booking: row.booking && withRange(row.booking, 'slot') }));
     },
 
     async countUnreadNotices(token) {
@@ -209,7 +280,7 @@ export function createSupabaseServices({ url, anonKey }) {
     async listDayBookings(token, { from, to, facilityId }) {
       let query = asUser(token).from('bookings')
         .select(`${BOOKING_COLUMNS}, holder:profiles!bookings_user_id_fkey(full_name, email)`)
-        .eq('status', 'confirmed').overlaps('slot', `[${from},${to})`);
+        .eq('status', 'confirmed').is('event_id', null).overlaps('slot', `[${from},${to})`);
       if (facilityId) query = query.eq('facility_id', facilityId);
       const { data, error } = await query;
       if (error) throw error;

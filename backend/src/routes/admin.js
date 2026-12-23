@@ -8,7 +8,7 @@ import { readBefore, toPage } from './paging.js';
 import { addDays, isDate, klDate, klToUtc } from '../time.js';
 
 // Admin-only endpoints: role check (TC05), one day's bookings (US14),
-// facility settings (US20) and the log of admin actions (US21).
+// facility settings (US20), all events (US17) and the log of admin actions (US21).
 export const AUDIT_PAGE = 50;
 
 export function adminRouter(services) {
@@ -47,6 +47,11 @@ export function adminRouter(services) {
     if (Object.keys(fields).length) return res.status(400).json(errorBody('INVALID_INPUT', { fields }));
     // affectedBookings: upcoming bookings that no longer fit; they are kept.
     res.json(await services.updateFacility(req.auth.token, req.params.id, value));
+  });
+
+  // US17: past and cancelled events too, latest first.
+  router.get('/events', async (req, res) => {
+    res.json({ events: await services.listEvents(req.auth.token, { all: true }) });
   });
 
   // US21: newest first, 50 at a time.

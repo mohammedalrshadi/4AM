@@ -1,4 +1,4 @@
-import { SETTING_COLUMNS } from '../constants.js';
+import { SETTING_COLUMNS, EVENT_COLUMNS } from '../constants.js';
 
 const hhmm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
 
@@ -55,15 +55,17 @@ export const mapAdminFacility = (row, closures, now) => ({ ...mapFacility(row, c
 export const toDbHours = (hours) => hours.map((h) => ({ day: h.dayOfWeek, open: h.openTime, close: h.closeTime }));
 const fromDbHours = (hours) => hours.map((h) => ({ dayOfWeek: h.day, openTime: h.open, closeTime: h.close }));
 
-export const toDbSettings = (settings) =>
-  Object.fromEntries(Object.entries(settings).map(([key, value]) => [SETTING_COLUMNS[key], value]));
+const renameKeys = (columns) => (values) =>
+  Object.fromEntries(Object.entries(values).map(([key, value]) => [columns[key], value]));
+export const toDbSettings = renameKeys(SETTING_COLUMNS);
+export const toDbEvent = renameKeys({ ...EVENT_COLUMNS, sport: 'sport' });
 
 // US21. Names are null when the account was deleted, or when the change was
 // made outside the app (Supabase SQL editor).
 export function mapAuditEntry(row) {
   const { changes, hours, ...details } = row.details;
   if (changes) {
-    details.changes = Object.entries(SETTING_COLUMNS).filter(([, column]) => changes[column])
+    details.changes = Object.entries({ ...SETTING_COLUMNS, ...EVENT_COLUMNS }).filter(([, column]) => changes[column])
       .map(([field, column]) => ({ field, from: changes[column][0], to: changes[column][1] }));
   }
   if (hours) details.hours = { from: fromDbHours(hours[0]), to: fromDbHours(hours[1]) };
@@ -96,9 +98,37 @@ export function mapBooking(row) {
   };
 }
 
-// US16: the app builds the text from `kind` and the booking.
+// F6. `counts` is how full the event is, plus the caller's own place in it.
+export function mapEvent(row, counts = {}) {
+  return {
+    id: row.id,
+    title: { en: row.title_en, ms: row.title_ms },
+    description: { en: row.description_en, ms: row.description_ms },
+    sport: row.sport,
+    facilityId: row.facility_id,
+    facilityName: { en: row.facilities.name_en, ms: row.facilities.name_ms },
+    start: new Date(row.starts_at).toISOString(),
+    end: new Date(row.ends_at).toISOString(),
+    registrationDeadline: new Date(row.registration_deadline).toISOString(),
+    capacity: row.capacity,
+    status: row.status,
+    cancelReason: row.cancel_reason ?? null,
+    registered: counts.registered ?? 0,
+    waitlisted: counts.waitlisted ?? 0,
+    myStatus: counts.my_status ?? null, // registered | waitlisted
+    myPosition: counts.my_position ?? null, // place in the waitlist, from 1
+  };
+}
+
+export const mapRegistration = (row) => ({
+  name: row.user.full_name, email: row.user.email, status: row.status, registeredAt: row.created_at,
+});
+
+// US16: the app builds the text from `kind` and the booking or event.
 export const mapNotice = (row) => ({
-  id: row.id, kind: row.kind, at: row.created_at, read: Boolean(row.read_at), booking: mapBooking(row.booking),
+  id: row.id, kind: row.kind, at: row.created_at, read: Boolean(row.read_at),
+  booking: row.booking ? mapBooking(row.booking) : null,
+  event: row.event ? mapEvent(row.event) : null,
 });
 
 // Admin view only: who holds the booking, so the sports office can contact them.

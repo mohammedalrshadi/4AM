@@ -13,6 +13,11 @@ export const SETTING_COLUMNS = {
   maxSlotsPerBooking: 'max_slots_per_booking', advanceDays: 'advance_days',
   maxActiveBookings: 'max_active_bookings', cancelCutoffMinutes: 'cancel_cutoff_minutes',
 };
+// US17: what an admin can edit after an event is published → database column.
+export const EVENT_COLUMNS = {
+  titleEn: 'title_en', titleMs: 'title_ms', descriptionEn: 'description_en', descriptionMs: 'description_ms',
+  capacity: 'capacity', registrationDeadline: 'registration_deadline',
+};
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

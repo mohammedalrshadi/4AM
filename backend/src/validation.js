@@ -1,4 +1,4 @@
-import { MATRIC_RE, UUID_RE, CLOSURE_SCOPES, CLOSURE_REASONS, SLOT_MINUTES, roleForEmail } from './constants.js';
+import { MATRIC_RE, UUID_RE, CLOSURE_SCOPES, CLOSURE_REASONS, SLOT_MINUTES, SPORTS, roleForEmail } from './constants.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
@@ -104,6 +104,54 @@ export function validateFacilityUpdate(body) {
     });
   }
   return { value: { settings, hours }, fields };
+}
+
+// US17. `start` and other times need a time zone, e.g. 2026-12-17T10:00:00+08:00.
+const instant = (v) => {
+  const ms = Date.parse(text(v));
+  return /([zZ]|[+-]\d{2}:?\d{2})$/.test(text(v)) && !Number.isNaN(ms) ? { value: new Date(ms).toISOString() } : { error: 'invalid_time' };
+};
+const EVENT_EDIT_RULES = {
+  titleEn: textSetting(120, { required: true }),
+  titleMs: textSetting(120, { required: true }),
+  descriptionEn: textSetting(1000),
+  descriptionMs: textSetting(1000),
+  capacity: whole(1, 500),
+  registrationDeadline: instant,
+};
+const EVENT_RULES = {
+  ...EVENT_EDIT_RULES,
+  sport: (v) => (SPORTS.includes(v) ? { value: v } : { error: 'required' }),
+  facilityId: (v) => (UUID_RE.test(text(v)) ? { value: text(v) } : { error: 'required' }),
+  start: instant,
+  end: instant,
+};
+const OPTIONAL = ['descriptionEn', 'descriptionMs'];
+
+function applyRules(rules, input, keys) {
+  const fields = {};
+  const value = {};
+  for (const key of keys) {
+    const result = Object.hasOwn(rules, key) ? rules[key](input[key]) : { error: 'invalid' };
+    if (result.error) fields[key] = result.error;
+    else value[key] = result.value;
+  }
+  return { value, fields };
+}
+
+export function validateEvent(body) {
+  const input = isObject(body) ? body : {};
+  const { value, fields } = applyRules(EVENT_RULES, input,
+    Object.keys(EVENT_RULES).filter((key) => !OPTIONAL.includes(key) || input[key] !== undefined));
+  if (value.start && value.end && value.end <= value.start) fields.end = 'end_before_start';
+  if (value.start && value.registrationDeadline > value.start) fields.registrationDeadline = 'deadline_after_start';
+  return { value, fields };
+}
+
+// Only what changes; time and place are fixed once an event is published.
+export function validateEventUpdate(body) {
+  const input = isObject(body) ? body : {};
+  return applyRules(EVENT_EDIT_RULES, input, Object.keys(input));
 }
 
 export function validateClosure(body = {}) {

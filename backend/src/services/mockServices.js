@@ -1,12 +1,13 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations (002 to 005). SAMPLE DATA ONLY: it is not
+// database/migrations (002 to 006). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, closureApplies, toDbHours, toDbSettings,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration,
+  closureApplies, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
 
@@ -65,6 +66,8 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const closures = [];
   const auditLog = [];
   const notices = [];
+  const events = [];
+  const registrations = []; // in the order people registered
   const calls = { signUp: [] };
 
   const userOf = (token) => {
@@ -110,28 +113,72 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   }
 
   // Like the trigger in 005: what the user did themself is already read.
-  function notify(b, actorId) {
+  function notify(userId, kind, subject, actorId) {
     const created_at = new Date(now()).toISOString();
-    notices.push({
-      id: notices.length + 1, created_at, user_id: b.user_id, kind: `booking.${b.status}`, booking_id: b.id,
-      read_at: b.user_id === actorId ? created_at : null,
-    });
+    notices.push({ id: notices.length + 1, created_at, user_id: userId, kind, ...subject, read_at: userId === actorId ? created_at : null });
   }
-  function cancel(b, actorId, reason) {
-    Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: actorId, cancel_reason: reason });
-    notify(b, actorId);
+  function cancel(b, actor, reason) {
+    Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: actor.id, cancel_reason: reason });
+    if (!b.event_id) return notify(b.user_id, 'booking.cancelled', { booking_id: b.id }, actor.id);
+    // Like cancel_event_of_booking in 006: the event ends with its booking.
+    const e = events.find((x) => x.id === b.event_id);
+    Object.assign(e, { status: 'cancelled', cancel_reason: reason });
+    const people = registrations.filter((r) => r.event_id === e.id);
+    for (const r of people) notify(r.user_id, 'event.cancelled', { event_id: e.id }, actor.id);
+    return log(actor, 'event.cancelled', e.facility_id, { title: titleOf(e), start: e.starts_at, reason, notified: people.length });
   }
 
-  function insertBooking(userId, f, startMs, endMs) {
+  // Events (006)
+  const titleOf = (e) => ({ en: e.title_en, ms: e.title_ms });
+  const inEvent = (e, status) => registrations.filter((r) => r.event_id === e.id && r.status === status);
+  const eventRow = (e) => ({ ...e, facilities: facilities.find((f) => f.id === e.facility_id) });
+  function eventView(e, u) {
+    const waiting = inEvent(e, 'waitlisted');
+    const mine = registrations.find((r) => r.event_id === e.id && r.user_id === u.id);
+    return mapEvent(eventRow(e), {
+      registered: inEvent(e, 'registered').length, waitlisted: waiting.length,
+      my_status: mine?.status, my_position: mine?.status === 'waitlisted' ? waiting.indexOf(mine) + 1 : null,
+    });
+  }
+  function needEvent(id, { open = false } = {}) {
+    const e = events.find((x) => x.id === id);
+    if (!e) throw new AppError('EVENT_NOT_FOUND');
+    if (open && e.status === 'cancelled') throw new AppError('EVENT_CANCELLED');
+    if (open && Date.parse(e.starts_at) <= now()) throw new AppError('EVENT_STARTED');
+    return e;
+  }
+  function addRegistration(e, userId) {
+    const status = inEvent(e, 'registered').length < e.capacity ? 'registered' : 'waitlisted';
+    registrations.push({ event_id: e.id, user_id: userId, status, created_at: new Date(now()).toISOString() });
+    notify(userId, `event.${status}`, { event_id: e.id }, userId);
+  }
+  function promoteWaitlist(e, actorId) {
+    for (const r of inEvent(e, 'waitlisted').slice(0, Math.max(0, e.capacity - inEvent(e, 'registered').length))) {
+      r.status = 'registered';
+      notify(r.user_id, 'event.promoted', { event_id: e.id }, actorId);
+    }
+  }
+  function insertEvent(actorId, f, startMs, endMs, details) {
+    const e = {
+      id: randomUUID(), description_en: '', description_ms: '', ...toDbEvent(details), facility_id: f.id,
+      starts_at: new Date(startMs).toISOString(), ends_at: new Date(endMs).toISOString(),
+      status: 'published', cancel_reason: null, created_by: actorId,
+    };
+    events.push(e);
+    insertBooking(null, f, startMs, endMs, e.id);
+    return e;
+  }
+
+  function insertBooking(userId, f, startMs, endMs, eventId = null) {
     const id = randomUUID();
     const row = {
-      id, reference: reference(id), facility_id: f.id, user_id: userId,
+      id, reference: reference(id), facility_id: f.id, user_id: userId, event_id: eventId,
       start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(),
       status: 'confirmed', created_at: new Date(now()).toISOString(),
       cancelled_at: null, cancelled_by: null, cancel_reason: null,
     };
     bookings.push(row);
-    notify(row, userId);
+    if (userId) notify(userId, 'booking.confirmed', { booking_id: id }, userId);
     return row;
   }
 
@@ -246,12 +293,12 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
         const b = bookings.find((x) => x.facility_id === f.id && x.status === 'confirmed' && overlaps(s, e, Date.parse(x.start), Date.parse(x.end)));
         let status = 'available';
         if (s < now()) status = 'past';
-        else if (closure) status = 'closed';
+        else if (closure || b?.event_id) status = 'closed';
         else if (b && b.user_id === u.id) status = 'mine';
         else if (b) status = 'booked';
         slots.push({
           start: new Date(s).toISOString(), end: new Date(e).toISOString(), status,
-          reason: closure ? closure.reason_category : null,
+          reason: closure?.reason_category ?? (b?.event_id ? 'event' : null),
           bookingId: b && b.user_id === u.id ? b.id : null,
           holderName: b && u.role === 'admin' ? users.get(b.user_id)?.full_name ?? null : null,
         });
@@ -290,10 +337,98 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       return bookings.filter((b) => b.user_id === u.id).map(withName);
     },
 
+    async listEvents(token, { all = false } = {}) {
+      const u = need(token);
+      const list = events.filter((e) => all || (e.status === 'published' && Date.parse(e.ends_at) > now()))
+        .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((e) => eventView(e, u));
+      return all ? list.reverse() : list;
+    },
+
+    async getEvent(token, id) {
+      const u = need(token);
+      return eventView(needEvent(id), u);
+    },
+
+    async createEvent(token, { facilityId, start, end, ...details }) {
+      const u = needAdmin(token);
+      const f = activeFacility(facilityId);
+      if (!f) throw new AppError('FACILITY_NOT_FOUND');
+      const [s, e] = [Date.parse(start), Date.parse(end)];
+      if (e <= s) throw new AppError('INVALID_RANGE');
+      if (s <= now()) throw new AppError('IN_PAST');
+      const [ls, le] = [klParts(s), klParts(e)];
+      const h = hoursOn(f, ls.dow);
+      if (!h || le.date !== ls.date || ls.minutes < toMinutes(h.open) || le.minutes > toMinutes(h.close)) throw new AppError('OUTSIDE_HOURS');
+      if (activeClosures().some((c) => closureApplies(c, f) && overlaps(s, e, Date.parse(c.start), Date.parse(c.end)))) {
+        throw new AppError('FACILITY_CLOSED');
+      }
+      if (Date.parse(details.registrationDeadline) > s) throw new AppError('DEADLINE_AFTER_START');
+      if (!f.sports.includes(details.sport)) throw new AppError('INVALID_INPUT');
+      if (bookings.some((b) => b.facility_id === f.id && b.status === 'confirmed' && overlaps(s, e, Date.parse(b.start), Date.parse(b.end)))) {
+        throw new AppError('EVENT_CLASH');
+      }
+      const row = insertEvent(u.id, f, s, e, details);
+      log(u, 'event.created', f.id, { title: titleOf(row), start: row.starts_at, end: row.ends_at, capacity: row.capacity });
+      return eventView(row, u);
+    },
+
+    async updateEvent(token, id, details) {
+      const u = needAdmin(token);
+      const e = needEvent(id, { open: true });
+      const values = toDbEvent(details);
+      if (Date.parse(values.registration_deadline ?? e.registration_deadline) > Date.parse(e.starts_at)) throw new AppError('DEADLINE_AFTER_START');
+      if ((values.capacity ?? e.capacity) < inEvent(e, 'registered').length) throw new AppError('CAPACITY_TOO_LOW');
+      const changes = Object.fromEntries(Object.entries(values)
+        .filter(([column, value]) => e[column] !== value).map(([column, value]) => [column, [e[column], value]]));
+      if (!Object.keys(changes).length) return eventView(e, u);
+      Object.assign(e, values);
+      promoteWaitlist(e, u.id);
+      log(u, 'event.updated', e.facility_id, { title: titleOf(e), changes });
+      return eventView(e, u);
+    },
+
+    async cancelEvent(token, id, reason) {
+      const u = needAdmin(token);
+      const e = needEvent(id, { open: true });
+      if (!reason) throw new AppError('REASON_REQUIRED');
+      cancel(bookings.find((b) => b.event_id === e.id), u, reason);
+      return eventView(e, u);
+    },
+
+    async registerForEvent(token, id) {
+      const u = need(token);
+      const e = needEvent(id);
+      if (e.status === 'cancelled') throw new AppError('EVENT_CANCELLED');
+      if (Date.parse(e.registration_deadline) <= now()) throw new AppError('REGISTRATION_CLOSED');
+      if (registrations.some((r) => r.event_id === e.id && r.user_id === u.id)) throw new AppError('ALREADY_REGISTERED');
+      addRegistration(e, u.id);
+      return eventView(e, u);
+    },
+
+    async unregisterFromEvent(token, id) {
+      const u = need(token);
+      const e = needEvent(id, { open: true });
+      const i = registrations.findIndex((r) => r.event_id === e.id && r.user_id === u.id);
+      if (i < 0) throw new AppError('NOT_REGISTERED');
+      registrations.splice(i, 1);
+      promoteWaitlist(e, u.id);
+      return eventView(e, u);
+    },
+
+    async listRegistrations(token, id) {
+      needAdmin(token);
+      const e = needEvent(id);
+      return registrations.filter((r) => r.event_id === e.id).map((r) => mapRegistration({ ...r, user: users.get(r.user_id) }));
+    },
+
     async listNotices(token, { before, limit }) {
       const u = need(token);
       return notices.filter((n) => n.user_id === u.id && (!before || n.id < before)).reverse().slice(0, limit)
-        .map((n) => mapNotice({ ...n, booking: withFacility(bookings.find((b) => b.id === n.booking_id)) }));
+        .map((n) => mapNotice({
+          ...n,
+          booking: n.booking_id && withFacility(bookings.find((b) => b.id === n.booking_id)),
+          event: n.event_id && eventRow(events.find((e) => e.id === n.event_id)),
+        }));
     },
 
     async countUnreadNotices(token) {
@@ -311,7 +446,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     async listDayBookings(token, { from, to, facilityId }) {
       needAdmin(token);
       return bookings
-        .filter((b) => b.status === 'confirmed' && (!facilityId || b.facility_id === facilityId)
+        .filter((b) => b.status === 'confirmed' && !b.event_id && (!facilityId || b.facility_id === facilityId)
           && overlaps(Date.parse(b.start), Date.parse(b.end), Date.parse(from), Date.parse(to)))
         .map((b) => mapAdminBooking({ ...withFacility(b), holder: users.get(b.user_id) }));
     },
@@ -320,7 +455,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       const u = need(token);
       const b = bookings.find((x) => x.id === id);
       const isAdmin = u.role === 'admin';
-      if (!b || (b.user_id !== u.id && !isAdmin)) throw new AppError('BOOKING_NOT_FOUND');
+      if (!b || b.event_id || (b.user_id !== u.id && !isAdmin)) throw new AppError('BOOKING_NOT_FOUND');
       if (b.status === 'cancelled') throw new AppError('ALREADY_CANCELLED');
       if (Date.parse(b.start) <= now()) throw new AppError('BOOKING_PAST');
       if (b.user_id !== u.id) {
@@ -329,7 +464,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
         const f = facilities.find((x) => x.id === b.facility_id);
         if (Date.parse(b.start) - now() < f.cancel_cutoff_minutes * 60000) throw new AppError('TOO_LATE_TO_CANCEL');
       }
-      cancel(b, u.id, reason || null);
+      cancel(b, u, reason || null);
       if (b.user_id !== u.id) log(u, 'booking.cancelled', b.facility_id, { reference: b.reference, start: b.start, reason });
       return withName(b);
     },
@@ -352,7 +487,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       for (const b of bookings) {
         const f = facilities.find((x) => x.id === b.facility_id);
         if (b.status === 'confirmed' && closureApplies(c, f) && overlaps(Date.parse(b.start), Date.parse(b.end), Date.parse(start), Date.parse(end))) {
-          cancel(b, u.id, `Closure: ${reasonCategory}${c.note ? `: ${c.note}` : ''}`);
+          cancel(b, u, `Closure: ${reasonCategory}${c.note ? `: ${c.note}` : ''}`);
           cancelledCount += 1;
         }
       }
@@ -379,6 +514,13 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     insertBooking('u-student2', futsal, klToUtc(tomorrow, 17 * 60), klToUtc(tomorrow, 19 * 60));
     insertBooking('u-staff', futsal, klToUtc(tomorrow, 9 * 60), klToUtc(tomorrow, 10 * 60));
     insertBooking('u-student2', court, klToUtc(tomorrow, 17 * 60), klToUtc(tomorrow, 18 * 60));
+    const day = addDays(tomorrow, 4);
+    const sample = insertEvent('u-admin', facilities[6], klToUtc(day, 10 * 60), klToUtc(day, 12 * 60), {
+      titleEn: 'Sample event: Friendly futsal', titleMs: 'Acara contoh: Futsal persahabatan',
+      descriptionEn: 'Sample data for the demo, not a real event.', descriptionMs: 'Data contoh untuk demo, bukan acara sebenar.',
+      sport: 'futsal', capacity: 10, registrationDeadline: new Date(klToUtc(day, 8 * 60)).toISOString(),
+    });
+    addRegistration(sample, 'u-staff');
   }
 
   return services;

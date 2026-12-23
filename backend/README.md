@@ -1,6 +1,6 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-38, FB-39 and FB-48 (Sprint 3)
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-37, FB-38, FB-39 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -36,6 +36,12 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | POST | `/api/notices/read` | signed in | `{ ids }` → marks those as read and returns the new `{ unread }` |
 | GET | `/api/admin/status` | admin | admin check (TC05) |
 | GET | `/api/admin/bookings?date=YYYY-MM-DD&facilityId=` | admin | one day's confirmed bookings with the holder's name and email (US14) |
+| GET | `/api/events`, `/api/events/:id` | signed in | upcoming events, or one event, with places taken and the caller's own place (US17) |
+| POST | `/api/events/:id/register`, `/api/events/:id/unregister` | signed in | take a place or join the waitlist; leaving gives the place to the next person (US18) |
+| POST, PATCH | `/api/events`, `/api/events/:id` | admin | publish an event; edit its text, places or deadline (US17) |
+| POST | `/api/events/:id/cancel` | admin | cancel with a reason, tell everyone registered, free the time |
+| GET | `/api/events/:id/registrations` | admin | who is registered or waiting, in order |
+| GET | `/api/admin/events` | admin | every event, past and cancelled ones included |
 | GET | `/api/admin/facilities` | admin | every facility with its hours, hidden ones included (US20) |
 | PATCH | `/api/admin/facilities/:id` | admin | `{ settings, hours }`: only the settings to change; `hours` is the whole week, and a missing day is closed. Existing bookings are kept; `affectedBookings` counts those that no longer fit (US20) |
 | GET | `/api/admin/audit?before=` | admin | what admins changed, newest first, 50 at a time; pass `nextBefore` back as `before` (US21) |
@@ -46,4 +52,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 61 API tests with a fixed clock against the mock services.
+`npm test` runs 71 API tests with a fixed clock against the mock services.
