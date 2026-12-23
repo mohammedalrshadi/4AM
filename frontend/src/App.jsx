@@ -14,6 +14,7 @@ import { EventsPage } from './pages/EventsPage.jsx';
 import { EventPage } from './pages/EventPage.jsx';
 import { AdminEventsPage } from './pages/AdminEventsPage.jsx';
 import { AdminEventPage } from './pages/AdminEventPage.jsx';
+import { AccountPage } from './pages/AccountPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
 import { AdminFacilitiesPage } from './pages/AdminFacilitiesPage.jsx';
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/events" element={<ProtectedRoute><EventsPage /></ProtectedRoute>} />
           <Route path="/events/:id" element={<ProtectedRoute><EventPage /></ProtectedRoute>} />
           <Route path="/notices" element={<ProtectedRoute><NoticesPage /></ProtectedRoute>} />
+          <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
           <Route path="/admin/facilities" element={<ProtectedRoute roles={['admin']}><AdminFacilitiesPage /></ProtectedRoute>} />
           <Route path="/admin/facilities/:id" element={<ProtectedRoute roles={['admin']}><AdminFacilityEditPage /></ProtectedRoute>} />

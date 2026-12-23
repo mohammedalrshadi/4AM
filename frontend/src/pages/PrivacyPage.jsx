@@ -11,7 +11,7 @@ const NOTICE = {
     ['Where it is stored', 'In a Supabase database hosted in Singapore (Southeast Asia region). Singapore has its own Personal Data Protection Act 2012.'],
     ['Who can see it', 'You and the 4Sport administrators. Other users never see who booked a slot or registered for an event.'],
     ['How long', 'While your account is active. Booking history older than one year is anonymised.'],
-    ['Your rights', 'You can ask for a copy of your data, a correction, or deletion of your account by emailing the team. Data breaches are reported to UTM within 72 hours.'],
+    ['Your rights', 'You can download a copy of your data and delete your account on the My account page (your name at the top of the app). For a correction, email the team. Data breaches are reported to UTM within 72 hours.'],
   ],
   ms: [
     ['Siapa kami', '4Sport ialah projek pelajar oleh Kumpulan 5AM (SCSE2243, UTM Kuala Lumpur) untuk menempah kemudahan sukan UTM KL.'],
@@ -20,7 +20,7 @@ const NOTICE = {
     ['Lokasi penyimpanan', 'Dalam pangkalan data Supabase di Singapura (rantau Asia Tenggara). Singapura mempunyai Akta Perlindungan Data Peribadi 2012.'],
     ['Siapa boleh melihat', 'Anda dan pentadbir 4Sport. Pengguna lain tidak dapat melihat siapa yang menempah slot atau mendaftar untuk acara.'],
     ['Tempoh', 'Selagi akaun anda aktif. Sejarah tempahan lebih daripada setahun akan dinyahnamakan.'],
-    ['Hak anda', 'Anda boleh meminta salinan data, pembetulan atau pemadaman akaun dengan menghubungi pasukan. Pelanggaran data dilaporkan kepada UTM dalam masa 72 jam.'],
+    ['Hak anda', 'Anda boleh memuat turun salinan data dan memadam akaun di halaman Akaun saya (nama anda di bahagian atas aplikasi). Untuk pembetulan, e-mel pasukan kami. Pelanggaran data dilaporkan kepada UTM dalam masa 72 jam.'],
   ],
 };
 

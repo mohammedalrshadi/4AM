@@ -17,4 +17,11 @@ describe('NFR-U3 bilingual UI text', () => {
   it('fills placeholders', () => {
     expect(translate('ms', 'cal.success', { ref: '4S-ABC' })).toBe('Berjaya ditempah! Rujukan 4S-ABC');
   });
+
+  it('has every text the app asks for by name', () => {
+    const sources = import.meta.glob('../**/*.jsx', { query: '?raw', import: 'default', eager: true });
+    const used = Object.values(sources).flatMap((code) => [...code.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]));
+    expect(used.length).toBeGreaterThan(100);
+    expect([...new Set(used)].filter((key) => !(key in STRINGS.en))).toEqual([]);
+  });
 });

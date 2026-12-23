@@ -36,7 +36,8 @@ a { color: var(--green); }
 .nav-links a, .nav-user a { color: #c9d3de; text-decoration: none; padding: 0.3rem 0; }
 .nav-links a.active { color: #fff; border-bottom: 2px solid #5fd6a0; }
 .nav-user { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.user-name { color: #f5f6f1; }
+.nav-user .user-name { color: #f5f6f1; text-decoration: underline; text-decoration-color: #5b7394; text-underline-offset: 4px; }
+.nav-user .user-name:hover, .nav-user .user-name.active { text-decoration-color: #5fd6a0; }
 .role-badge { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; background: #2c4466; color: #f5f6f1; }
 .role-admin { background: #9a5b00; }
 .lang-switch { display: inline-flex; border: 1px solid #2c4466; border-radius: 8px; overflow: hidden; }
@@ -183,6 +184,10 @@ a.primary { text-align: center; text-decoration: none; }
 .log-list > li.unread { border-left: 4px solid var(--focus); padding-left: 0.9rem; }
 .log-list h2 { font-size: 1.05rem; margin: 0.15rem 0 0.35rem; }
 .log-list ul { margin: 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
+
+.account .facts dd { overflow-wrap: anywhere; min-width: 0; }
+.delete-box { background: var(--red-bg); border-radius: 10px; padding: 0.25rem 1.2rem 1.2rem; }
+.delete-box input { background: #fff; }
 
 /* Dashboard (US19) */
 .dashboard[aria-busy='true'] { opacity: 0.55; }

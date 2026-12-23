@@ -31,7 +31,7 @@ export function NavBar() {
         </div>
         {user ? (
           <>
-            <span className="user-name">{user.fullName || user.email}</span>
+            <NavLink to="/account" className="user-name" title={t('account.title')}>{user.fullName || user.email}</NavLink>
             <span className={`role-badge role-${user.role}`}>{t(`role.${user.role}`)}</span>
             <button type="button" className="link-button" onClick={() => { logout(); navigate('/login'); }}>
               {t('nav.signOut')}
