@@ -1,12 +1,12 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations (002, 003 and 004). SAMPLE DATA ONLY: it is not
+// database/migrations (002 to 005). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, closureApplies, toDbHours, toDbSettings,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, closureApplies, toDbHours, toDbSettings,
 } from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
 
@@ -64,6 +64,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const bookings = [];
   const closures = [];
   const auditLog = [];
+  const notices = [];
   const calls = { signUp: [] };
 
   const userOf = (token) => {
@@ -108,6 +109,19 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     auditLog.push({ id: auditLog.length + 1, created_at: new Date(now()).toISOString(), actor_id: actor.id, action, facility_id: facilityId, details });
   }
 
+  // Like the trigger in 005: what the user did themself is already read.
+  function notify(b, actorId) {
+    const created_at = new Date(now()).toISOString();
+    notices.push({
+      id: notices.length + 1, created_at, user_id: b.user_id, kind: `booking.${b.status}`, booking_id: b.id,
+      read_at: b.user_id === actorId ? created_at : null,
+    });
+  }
+  function cancel(b, actorId, reason) {
+    Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: actorId, cancel_reason: reason });
+    notify(b, actorId);
+  }
+
   function insertBooking(userId, f, startMs, endMs) {
     const id = randomUUID();
     const row = {
@@ -117,6 +131,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       cancelled_at: null, cancelled_by: null, cancel_reason: null,
     };
     bookings.push(row);
+    notify(row, userId);
     return row;
   }
 
@@ -275,6 +290,24 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       return bookings.filter((b) => b.user_id === u.id).map(withName);
     },
 
+    async listNotices(token, { before, limit }) {
+      const u = need(token);
+      return notices.filter((n) => n.user_id === u.id && (!before || n.id < before)).reverse().slice(0, limit)
+        .map((n) => mapNotice({ ...n, booking: withFacility(bookings.find((b) => b.id === n.booking_id)) }));
+    },
+
+    async countUnreadNotices(token) {
+      const u = need(token);
+      return notices.filter((n) => n.user_id === u.id && !n.read_at).length;
+    },
+
+    async markNoticesRead(token, ids) {
+      const u = need(token);
+      for (const n of notices) {
+        if (n.user_id === u.id && !n.read_at && ids.includes(n.id)) n.read_at = new Date(now()).toISOString();
+      }
+    },
+
     async listDayBookings(token, { from, to, facilityId }) {
       needAdmin(token);
       return bookings
@@ -296,7 +329,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
         const f = facilities.find((x) => x.id === b.facility_id);
         if (Date.parse(b.start) - now() < f.cancel_cutoff_minutes * 60000) throw new AppError('TOO_LATE_TO_CANCEL');
       }
-      Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: u.id, cancel_reason: reason || null });
+      cancel(b, u.id, reason || null);
       if (b.user_id !== u.id) log(u, 'booking.cancelled', b.facility_id, { reference: b.reference, start: b.start, reason });
       return withName(b);
     },
@@ -319,10 +352,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       for (const b of bookings) {
         const f = facilities.find((x) => x.id === b.facility_id);
         if (b.status === 'confirmed' && closureApplies(c, f) && overlaps(Date.parse(b.start), Date.parse(b.end), Date.parse(start), Date.parse(end))) {
-          Object.assign(b, {
-            status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: u.id,
-            cancel_reason: `Closure: ${reasonCategory}${c.note ? `: ${c.note}` : ''}`,
-          });
+          cancel(b, u.id, `Closure: ${reasonCategory}${c.note ? `: ${c.note}` : ''}`);
           cancelledCount += 1;
         }
       }

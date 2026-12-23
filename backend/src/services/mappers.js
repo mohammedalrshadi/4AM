@@ -96,6 +96,11 @@ export function mapBooking(row) {
   };
 }
 
+// US16: the app builds the text from `kind` and the booking.
+export const mapNotice = (row) => ({
+  id: row.id, kind: row.kind, at: row.created_at, read: Boolean(row.read_at), booking: mapBooking(row.booking),
+});
+
 // Admin view only: who holds the booking, so the sports office can contact them.
 // `holder` is null when that account has been deleted.
 export function mapAdminBooking(row) {

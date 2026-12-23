@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, parseRange, toDbHours, toDbSettings,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, parseRange, toDbHours, toDbSettings,
 } from './mappers.js';
 
 const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -181,6 +181,28 @@ export function createSupabaseServices({ url, anonKey }) {
         .select(BOOKING_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(100);
       if (error) throw error;
       return data.map((row) => mapBooking(withRange(row, 'slot')));
+    },
+
+    // Row-Level Security limits all three to the user's own notices.
+    async listNotices(token, { before, limit }) {
+      let query = asUser(token).from('notices').select(`*, booking:bookings(${BOOKING_COLUMNS})`)
+        .order('id', { ascending: false }).limit(limit);
+      if (before) query = query.lt('id', before);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data.map((row) => mapNotice({ ...row, booking: withRange(row.booking, 'slot') }));
+    },
+
+    async countUnreadNotices(token) {
+      const { count, error } = await asUser(token).from('notices').select('id', { count: 'exact', head: true }).is('read_at', null);
+      if (error) throw error;
+      return count;
+    },
+
+    async markNoticesRead(token, ids) {
+      const { error } = await asUser(token).from('notices')
+        .update({ read_at: new Date().toISOString() }).in('id', ids).is('read_at', null);
+      if (error) throw error;
     },
 
     // Row-Level Security lets only admins read other people's bookings and profiles.

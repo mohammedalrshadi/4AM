@@ -4,6 +4,7 @@ import { UUID_RE } from '../constants.js';
 import { AppError } from '../errors.js';
 import { errorBody } from '../messages.js';
 import { validateFacilityUpdate } from '../validation.js';
+import { readBefore, toPage } from './paging.js';
 import { addDays, isDate, klDate, klToUtc } from '../time.js';
 
 // Admin-only endpoints: role check (TC05), one day's bookings (US14),
@@ -48,15 +49,11 @@ export function adminRouter(services) {
     res.json(await services.updateFacility(req.auth.token, req.params.id, value));
   });
 
-  // US21: newest first, 50 at a time; pass `nextBefore` back as ?before=.
+  // US21: newest first, 50 at a time.
   router.get('/audit', async (req, res) => {
-    const before = req.query.before === undefined ? null : Number(req.query.before);
-    if (before !== null && (!Number.isSafeInteger(before) || before < 1)) {
-      return res.status(400).json(errorBody('INVALID_INPUT', { fields: { before: 'invalid' } }));
-    }
-    const rows = await services.listAuditLog(req.auth.token, { before, limit: AUDIT_PAGE + 1 });
-    const entries = rows.slice(0, AUDIT_PAGE);
-    res.json({ entries, nextBefore: rows.length > AUDIT_PAGE ? entries.at(-1).id : null });
+    const rows = await services.listAuditLog(req.auth.token, { before: readBefore(req), limit: AUDIT_PAGE + 1 });
+    const { items, nextBefore } = toPage(rows, AUDIT_PAGE);
+    res.json({ entries: items, nextBefore });
   });
 
   return router;

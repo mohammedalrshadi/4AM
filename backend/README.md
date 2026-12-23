@@ -1,6 +1,6 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-38 and FB-48 (Sprint 3)
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-38, FB-39 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -31,6 +31,9 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | GET | `/api/closures` | signed in | current and upcoming closures |
 | POST | `/api/closures` | admin | close a facility, all outdoor facilities, or all; cancels affected bookings |
 | POST | `/api/closures/:id/lift` | admin | reopen |
+| GET | `/api/notices?before=` | signed in | your own notices with the booking they are about, newest first, 20 at a time; pass `nextBefore` back as `before` (US16) |
+| GET | `/api/notices/unread` | signed in | `{ unread }` for the badge |
+| POST | `/api/notices/read` | signed in | `{ ids }` → marks those as read and returns the new `{ unread }` |
 | GET | `/api/admin/status` | admin | admin check (TC05) |
 | GET | `/api/admin/bookings?date=YYYY-MM-DD&facilityId=` | admin | one day's confirmed bookings with the holder's name and email (US14) |
 | GET | `/api/admin/facilities` | admin | every facility with its hours, hidden ones included (US20) |
@@ -43,4 +46,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 55 API tests with a fixed clock against the mock services.
+`npm test` runs 61 API tests with a fixed clock against the mock services.

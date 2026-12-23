@@ -6,6 +6,7 @@ import { facilitiesRouter } from './routes/facilities.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { closuresRouter } from './routes/closures.js';
 import { adminRouter } from './routes/admin.js';
+import { noticesRouter } from './routes/notices.js';
 import { AppError } from './errors.js';
 import { errorBody, statusFor } from './messages.js';
 
@@ -20,6 +21,7 @@ export function createApp({ services, corsOrigin = 'http://localhost:5173' }) {
   app.use('/api/facilities', facilitiesRouter(services));
   app.use('/api/bookings', bookingsRouter(services));
   app.use('/api/closures', closuresRouter(services));
+  app.use('/api/notices', noticesRouter(services));
   app.use('/api/admin', adminRouter(services));
 
   app.use('/api', (req, res) => res.status(404).json(errorBody('NOT_FOUND')));
