@@ -1,6 +1,6 @@
 # frontend/ — 4Sport React app
 
-Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-37, FB-38, FB-39, FB-48 and FB-49 (Sprint 3)
+Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-37, FB-38, FB-39, FB-48, FB-49 and FB-50 (Sprint 3)
 
 ## Run it
 
@@ -16,6 +16,7 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 | Route | Screen | Requirement |
 |---|---|---|
 | `/login`, `/register` | Sign in; register with UTM email, optional matric, privacy consent | F1 |
+| `/forgot-password`, `/reset-password` | Ask for a reset link by email; choose a new password from the link | F1 |
 | `/privacy` | Bilingual privacy notice | NFR-P2 |
 | `/` | Home: next bookings and events, upcoming events | US17 |
 | `/account` | My account: details, download my data, delete my account | US22 |
@@ -40,6 +41,6 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 ## Tests and build
 
 ```bash
-npm test          # 44 tests: validation, session renewal, facility form, events, dashboard figures, Malaysia time, BM/EN completeness
+npm test          # 47 tests: validation, password reset, session renewal, facility form, events, dashboard figures, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```

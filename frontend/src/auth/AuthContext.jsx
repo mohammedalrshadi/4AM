@@ -7,7 +7,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(sessionStore.get);
   const [account, setAccount] = useState(null); // { userId, user }
-  const [accountDeleted, setAccountDeleted] = useState(false); // tells the sign-in page to say so
+  const [loginNotice, setLoginNotice] = useState(null); // text key the sign-in page shows, e.g. after a password reset
   const [failedFor, setFailedFor] = useState(null); // user id whose profile could not be loaded
 
   // Follow renewals and sign-outs, including those made in another tab.
@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
   }, [session]);
 
   const startSession = useCallback((newSession, newUser) => {
-    setAccountDeleted(false);
+    setLoginNotice(null);
     setAccount({ userId: newSession.userId, user: newUser });
     sessionStore.set(newSession);
   }, []);
@@ -63,9 +63,17 @@ export function AuthProvider({ children }) {
   // US22. The server ends every session of the account, so there is nothing left to sign out of.
   const deleteAccount = useCallback(async (password) => {
     await apiFetch('/api/account/delete', { method: 'POST', token: sessionStore.get()?.accessToken, body: { password } });
-    setAccountDeleted(true);
+    setLoginNotice('account.deleted');
     sessionStore.set(null);
   }, []);
+
+  // FR1.6. The server ends every session of that account. Anyone signed in on
+  // this device is signed out too, so the next step is always the sign-in page.
+  const resetPassword = useCallback(async (resetToken, password) => {
+    await apiFetch('/api/auth/reset', { method: 'POST', body: { token: resetToken, password } });
+    logout();
+    setLoginNotice('reset.done');
+  }, [logout]);
 
   const login = useCallback(async (email, password) => {
     const data = await apiFetch('/api/auth/login', { method: 'POST', body: { email, password } });
@@ -87,8 +95,8 @@ export function AuthProvider({ children }) {
   }, [startSession]);
 
   const value = useMemo(
-    () => ({ user, token, loading, accountDeleted, login, register, logout, deleteAccount }),
-    [user, token, loading, accountDeleted, login, register, logout, deleteAccount],
+    () => ({ user, token, loading, loginNotice, login, register, logout, deleteAccount, resetPassword }),
+    [user, token, loading, loginNotice, login, register, logout, deleteAccount, resetPassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

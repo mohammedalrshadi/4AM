@@ -7,7 +7,7 @@ import { validateLoginForm } from '../lib/validation.js';
 
 // F1 Login (FB-28): US01, AC01–AC03.
 export function LoginPage() {
-  const { user, login, accountDeleted } = useAuth();
+  const { user, login, loginNotice } = useAuth();
   const { t, apiMessage } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -28,7 +28,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(form.email.trim(), form.password);
-      navigate((!accountDeleted && location.state?.from) || '/', { replace: true });
+      navigate((loginNotice !== 'account.deleted' && location.state?.from) || '/', { replace: true });
     } catch (err) {
       setErrors(err.fields || {});
       setFormError(err);
@@ -40,7 +40,7 @@ export function LoginPage() {
   return (
     <section className="panel auth-panel">
       <h1>{t('login.title')}</h1>
-      {accountDeleted && <p className="success" role="status">{t('account.deleted')}</p>}
+      {loginNotice && <p className="success" role="status">{t(loginNotice)}</p>}
       <p className="muted">{t('login.intro')}</p>
       <form onSubmit={onSubmit} noValidate>
         <Field label={t('field.email')} name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={errors.email} />
@@ -48,6 +48,7 @@ export function LoginPage() {
         {formError && <p className="form-error" role="alert">{apiMessage(formError)}</p>}
         <button type="submit" className="primary" disabled={submitting}>{submitting ? t('login.submitting') : t('login.submit')}</button>
       </form>
+      <p><Link to="/forgot-password">{t('login.forgot')}</Link></p>
       <p className="muted">{t('login.noAccount')} <Link to="/register">{t('login.register')}</Link></p>
     </section>
   );

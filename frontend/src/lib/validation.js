@@ -13,14 +13,29 @@ export function validateLoginForm({ email = '', password = '' }) {
   return errors;
 }
 
+export function validateForgotForm({ email = '' }) {
+  if (!email.trim()) return { email: 'required' };
+  return isUtmEmail(email) ? {} : { email: 'utm_email_only' };
+}
+
+export function validateNewPassword({ password = '', confirmPassword = '' }) {
+  const errors = {};
+  if (!password) errors.password = 'required';
+  else if (password.length < MIN_PASSWORD_LENGTH) errors.password = 'password_too_short';
+  if (password !== confirmPassword) errors.confirmPassword = 'passwords_mismatch';
+  return errors;
+}
+
+// The reset link in the email ends in #token=…
+export const resetTokenFrom = (hash) => new URLSearchParams(String(hash).replace(/^#/, '')).get('token') || '';
+
 export function validateRegisterForm(form) {
   const errors = validateLoginForm(form);
   if (!errors.email && !isUtmEmail(form.email)) errors.email = 'utm_email_only';
   if (!form.fullName?.trim()) errors.fullName = 'required';
   const matric = form.matricNo?.trim().toUpperCase();
   if (matric && !MATRIC_RE.test(matric)) errors.matricNo = 'invalid_matric';
-  if (form.password && form.password.length < MIN_PASSWORD_LENGTH) errors.password = 'password_too_short';
-  if (form.password !== form.confirmPassword) errors.confirmPassword = 'passwords_mismatch';
+  Object.assign(errors, validateNewPassword(form));
   if (!form.acceptPrivacy) errors.acceptPrivacy = 'required';
   return errors;
 }

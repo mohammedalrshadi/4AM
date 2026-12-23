@@ -4,6 +4,8 @@ import { NoticesProvider } from './notices/NoticesContext.jsx';
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
+import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { PrivacyPage } from './pages/PrivacyPage.jsx';
 import { DirectoryPage } from './pages/DirectoryPage.jsx';
 import { FacilityDetailPage } from './pages/FacilityDetailPage.jsx';
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/facilities" element={<ProtectedRoute><DirectoryPage /></ProtectedRoute>} />
           <Route path="/facilities/:id" element={<ProtectedRoute><FacilityDetailPage /></ProtectedRoute>} />
