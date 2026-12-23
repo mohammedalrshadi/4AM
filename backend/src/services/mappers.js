@@ -1,4 +1,5 @@
 import { SETTING_COLUMNS, EVENT_COLUMNS } from '../constants.js';
+import { klIso } from '../time.js';
 
 const hhmm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
 
@@ -130,6 +131,36 @@ export const mapNotice = (row) => ({
   booking: row.booking ? mapBooking(row.booking) : null,
   event: row.event ? mapEvent(row.event) : null,
 });
+
+// US22: the user's own file, from my_data (008). It is read outside the app, so
+// it has names instead of ids, and Malaysian times.
+export function mapMyData({ profile: p, bookings, registrations, notices, admin_log: log }) {
+  const facility = (row) => (row.name_en ? { en: row.name_en, ms: row.name_ms } : null);
+  const title = (row) => (row.title_en ? { en: row.title_en, ms: row.title_ms } : null);
+  return {
+    timeZone: 'Asia/Kuala_Lumpur',
+    account: {
+      name: p.full_name, email: p.email, matricNo: p.matric_no ?? null, role: p.role, language: p.preferred_language,
+      registeredAt: klIso(p.created_at), privacyNoticeAcceptedAt: klIso(p.privacy_accepted_at), lastSignedInAt: klIso(p.last_sign_in_at),
+    },
+    bookings: bookings.map((b) => ({
+      reference: b.reference, facility: facility(b), start: klIso(b.start), end: klIso(b.end), status: b.status, bookedAt: klIso(b.created_at),
+      ...(b.status === 'cancelled' ? { cancelledAt: klIso(b.cancelled_at), cancelledBy: b.cancelled_by_me ? 'you' : 'administrator', cancelReason: b.cancel_reason ?? null } : {}),
+    })),
+    events: registrations.map((r) => ({
+      title: title(r), facility: facility(r), start: klIso(r.start), end: klIso(r.end), eventStatus: r.event_status,
+      yourStatus: r.status, registeredAt: klIso(r.created_at),
+    })),
+    notices: notices.map((n) => ({
+      sentAt: klIso(n.created_at), kind: n.kind, bookingReference: n.reference ?? null, eventTitle: title(n), readAt: klIso(n.read_at),
+    })),
+    ...(log.length ? {
+      administratorLog: log.map((l) => ({
+        at: klIso(l.created_at), action: l.action, doneByYou: l.by_me, aboutYou: l.about_me, facility: facility(l), details: l.details,
+      })),
+    } : {}),
+  };
+}
 
 // Admin view only: who holds the booking, so the sports office can contact them.
 // `holder` is null when that account has been deleted.

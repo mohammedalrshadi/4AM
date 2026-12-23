@@ -1,6 +1,6 @@
 # backend/ — 4Sport REST API (Node.js + Express.js)
 
-Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-37, FB-38, FB-39 and FB-48 (Sprint 3)
+Owner: **Alrashadi Mohammed (A24MJ4015)** · Jira FB-24–FB-26 (Sprint 1), FB-34 (Sprint 2), FB-37, FB-38, FB-39, FB-48 and FB-49 (Sprint 3)
 
 ## Run it
 
@@ -36,6 +36,8 @@ No Supabase project yet? `npm run dev:mock` runs the same API on in-memory **sam
 | POST | `/api/notices/read` | signed in | `{ ids }` → marks those as read and returns the new `{ unread }` |
 | GET | `/api/admin/status` | admin | admin check (TC05) |
 | GET | `/api/admin/bookings?date=YYYY-MM-DD&facilityId=` | admin | one day's confirmed bookings with the holder's name and email (US14) |
+| GET | `/api/account/export` | signed in | everything 4Sport stores about the caller (US22) |
+| POST | `/api/account/delete` | signed in | delete the caller's own account; needs `{password}` (US22) |
 | GET | `/api/events`, `/api/events/:id` | signed in | upcoming events, or one event, with places taken and the caller's own place (US17) |
 | POST | `/api/events/:id/register`, `/api/events/:id/unregister` | signed in | take a place or join the waitlist; leaving gives the place to the next person (US18) |
 | POST, PATCH | `/api/events`, `/api/events/:id` | admin | publish an event; edit its text, places or deadline (US17) |
@@ -53,4 +55,4 @@ All reads and writes run as the signed-in user, so Supabase Row-Level Security a
 
 ## Tests
 
-`npm test` runs 77 API tests with a fixed clock against the mock services.
+`npm test` runs 84 API tests with a fixed clock against the mock services.

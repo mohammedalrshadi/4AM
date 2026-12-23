@@ -28,6 +28,9 @@ export function klParts(ms) {
 // 'YYYY-MM-DD' + minutes after local midnight → UTC epoch ms
 export const klToUtc = (date, minutes = 0) => Date.parse(`${date}T00:00:00+08:00`) + minutes * 60000;
 
+// An instant as Malaysian local time with its offset: 2026-12-17T10:00:00+08:00
+export const klIso = (iso) => (iso ? `${new Date(Date.parse(iso) + OFFSET_MS).toISOString().slice(0, 19)}+08:00` : null);
+
 export const addDays = (date, n) => klDate(klToUtc(date) + n * 86400000);
 
 export const dayOfWeek = (date) => new Date(`${date}T00:00:00Z`).getUTCDay();

@@ -6,6 +6,7 @@ import { facilitiesRouter } from './routes/facilities.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { closuresRouter } from './routes/closures.js';
 import { eventsRouter } from './routes/events.js';
+import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
 import { noticesRouter } from './routes/notices.js';
 import { AppError } from './errors.js';
@@ -19,6 +20,7 @@ export function createApp({ services, corsOrigin = 'http://localhost:5173' }) {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter(services));
+  app.use('/api/account', accountRouter(services));
   app.use('/api/facilities', facilitiesRouter(services));
   app.use('/api/bookings', bookingsRouter(services));
   app.use('/api/closures', closuresRouter(services));

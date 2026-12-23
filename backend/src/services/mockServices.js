@@ -1,12 +1,12 @@
 // In-memory stand-in for Supabase, used by the tests and by `npm run dev:mock`.
 // It follows the same rules as the database functions in
-// database/migrations (002 to 007). SAMPLE DATA ONLY: it is not
+// database/migrations (002 to 008). SAMPLE DATA ONLY: it is not
 // evidence that a real Supabase project works.
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { roleForEmail } from '../constants.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage, mapMyData,
   closureApplies, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 import { klDate, klParts, klToUtc, addDays, dayOfWeek, toMinutes } from '../time.js';
@@ -57,7 +57,7 @@ export const SAMPLE_PASSWORD = 'Password123';
 
 export function createMockServices({ now = () => Date.now(), sampleBookings = false } = {}) {
   const facilities = seedFacilities();
-  const users = new Map(SAMPLE_USERS.map((u) => [u.id, { ...u, password: SAMPLE_PASSWORD, preferred_language: 'en' }]));
+  const users = new Map(SAMPLE_USERS.map((u) => [u.id, { ...u, password: SAMPLE_PASSWORD, preferred_language: 'en', created_at: new Date(now()).toISOString() }]));
   const tokens = new Map([
     ['student-token', 'u-student'], ['student2-token', 'u-student2'], ['staff-token', 'u-staff'], ['admin-token', 'u-admin'],
   ]);
@@ -66,6 +66,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   const closures = [];
   const auditLog = [];
   const notices = [];
+  let lastNotice = 0; // like an identity column: a number is never used twice
   const events = [];
   const registrations = []; // in the order people registered
   const calls = { signUp: [] };
@@ -115,7 +116,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
   // Like the trigger in 005: what the user did themself is already read.
   function notify(userId, kind, subject, actorId) {
     const created_at = new Date(now()).toISOString();
-    notices.push({ id: notices.length + 1, created_at, user_id: userId, kind, ...subject, read_at: userId === actorId ? created_at : null });
+    notices.push({ id: (lastNotice += 1), created_at, user_id: userId, kind, ...subject, read_at: userId === actorId ? created_at : null });
   }
   function cancel(b, actor, reason) {
     Object.assign(b, { status: 'cancelled', cancelled_at: new Date(now()).toISOString(), cancelled_by: actor.id, cancel_reason: reason });
@@ -207,7 +208,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
     const made = inPeriod.filter((b) => !b.event_id);
     const cancelledFor = (b) => {
       if (b.status !== 'cancelled') return null;
-      if (b.cancelled_by === b.user_id || !b.cancel_reason) return 'user';
+      if ((b.user_id && b.cancelled_by === b.user_id) || !b.cancel_reason || b.cancel_reason === 'Account deleted') return 'user';
       return b.cancel_reason.startsWith('Closure: ') ? 'closure' : 'office';
     };
     const cancelled = (who) => made.filter((b) => cancelledFor(b) === who).length;
@@ -230,7 +231,7 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       if (!role) throw new AppError('EMAIL_DOMAIN_NOT_ALLOWED');
       if ([...users.values()].some((u) => u.email === email)) throw new AppError('EMAIL_TAKEN');
       const id = randomUUID();
-      users.set(id, { id, email, password, full_name: fullName, matric_no: role === 'student' ? matricNo : null, role, preferred_language: preferredLanguage });
+      users.set(id, { id, email, password, full_name: fullName, matric_no: role === 'student' ? matricNo : null, role, preferred_language: preferredLanguage, created_at: new Date(now()).toISOString(), privacy_accepted_at: new Date(now()).toISOString() });
       return { userId: id, session: startSession(id) };
     },
 
@@ -261,6 +262,52 @@ export function createMockServices({ now = () => Date.now(), sampleBookings = fa
       if (!u) return null;
       const { password, ...profile } = u;
       return profile;
+    },
+
+    async exportMyData(token) {
+      const u = need(token);
+      const { password, id, ...profile } = u;
+      const facilityOf = (facilityId) => {
+        const f = facilities.find((x) => x.id === facilityId);
+        return { name_en: f?.name_en, name_ms: f?.name_ms };
+      };
+      const eventOf = (eventId) => events.find((e) => e.id === eventId);
+      return mapMyData({
+        profile,
+        bookings: bookings.filter((b) => b.user_id === id).map((b) => ({ ...b, ...facilityOf(b.facility_id), cancelled_by_me: b.cancelled_by === id })),
+        registrations: registrations.filter((r) => r.user_id === id).map((r) => {
+          const e = eventOf(r.event_id);
+          return { ...e, ...facilityOf(e.facility_id), start: e.starts_at, end: e.ends_at, event_status: e.status, status: r.status, created_at: r.created_at };
+        }),
+        notices: notices.filter((n) => n.user_id === id).map((n) => ({
+          ...n, reference: bookings.find((b) => b.id === n.booking_id)?.reference, title_en: eventOf(n.event_id)?.title_en, title_ms: eventOf(n.event_id)?.title_ms,
+        })),
+        admin_log: auditLog.filter((l) => l.actor_id === id).map((l) => ({ ...l, ...facilityOf(l.facility_id), by_me: true, about_me: false })),
+      });
+    },
+
+    async deleteAccount({ email, password }) {
+      const u = [...users.values()].find((x) => x.email === email && x.password === password);
+      if (!u) return false;
+      if (u.role === 'admin' && ![...users.values()].some((x) => x.role === 'admin' && x.id !== u.id)) throw new AppError('LAST_ADMIN');
+      const at = new Date(now()).toISOString();
+      for (const b of bookings) {
+        if (b.user_id === u.id && b.status === 'confirmed' && Date.parse(b.start) > now()) {
+          Object.assign(b, { status: 'cancelled', cancelled_at: at, cancel_reason: 'Account deleted' });
+        }
+        if (b.cancelled_by === u.id) b.cancelled_by = null;
+        if (b.user_id === u.id) b.user_id = null;
+      }
+      const removeOwn = (rows) => {
+        for (let i = rows.length - 1; i >= 0; i -= 1) if (rows[i].user_id === u.id) rows.splice(i, 1);
+      };
+      const joined = registrations.filter((r) => r.user_id === u.id).map((r) => events.find((e) => e.id === r.event_id));
+      removeOwn(registrations);
+      removeOwn(notices);
+      users.delete(u.id);
+      for (const l of auditLog) if (l.actor_id === u.id) l.actor_id = null;
+      for (const e of joined) if (e.status === 'published' && Date.parse(e.starts_at) > now()) promoteWaitlist(e, u.id);
+      return true;
     },
 
     async listFacilities(token, { sport, site, indoor, search } = {}) {

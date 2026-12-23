@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppError, isKnownCode } from '../errors.js';
 import {
-  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage,
+  mapFacility, mapAdminFacility, mapBooking, mapAdminBooking, mapClosure, mapAuditEntry, mapNotice, mapEvent, mapRegistration, mapUsage, mapMyData,
   parseRange, toDbHours, toDbSettings, toDbEvent,
 } from './mappers.js';
 
@@ -60,7 +60,27 @@ export function createSupabaseServices({ url, anonKey }) {
     return readEvent(db, id ?? data);
   }
 
+  async function signIn({ email, password }) {
+    const { data, error } = await base.auth.signInWithPassword({ email, password });
+    if (error) {
+      if (/not confirmed/i.test(error.message)) throw new AppError('EMAIL_NOT_CONFIRMED');
+      if (error.status === 429) throw new AppError('TOO_MANY_TRIES');
+      if (error.status >= 400 && error.status < 500) return null;
+      throw error;
+    }
+    return mapSession(data.session);
+  }
+
+  async function signOut(token) {
+    // Sends the user's own token; no service-role key is involved.
+    const { error } = await base.auth.admin.signOut(token, 'local');
+    if (error) throw error;
+  }
+
   return {
+    signIn,
+    signOut,
+
     async signUp({ email, password, fullName, matricNo, preferredLanguage }) {
       const { data, error } = await base.auth.signUp({
         email,
@@ -77,16 +97,6 @@ export function createSupabaseServices({ url, anonKey }) {
       return { userId: data.user?.id, session: data.session ? mapSession(data.session) : null };
     },
 
-    async signIn({ email, password }) {
-      const { data, error } = await base.auth.signInWithPassword({ email, password });
-      if (error) {
-        if (/not confirmed/i.test(error.message)) throw new AppError('EMAIL_NOT_CONFIRMED');
-        if (error.status && error.status < 500) return null;
-        throw error;
-      }
-      return mapSession(data.session);
-    },
-
     async refreshSession(refreshToken) {
       // A new client each time: a shared one gives every caller the refresh
       // already in flight, which could hand one user another user's session.
@@ -96,12 +106,6 @@ export function createSupabaseServices({ url, anonKey }) {
         throw error;
       }
       return data.session ? mapSession(data.session) : null;
-    },
-
-    async signOut(token) {
-      // Sends the user's own token; no service-role key is involved.
-      const { error } = await base.auth.admin.signOut(token, 'local');
-      if (error) throw error;
     },
 
     async getUserFromToken(token) {
@@ -118,6 +122,23 @@ export function createSupabaseServices({ url, anonKey }) {
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+
+    async exportMyData(token) {
+      const { data, error } = await asUser(token).rpc('my_data');
+      if (error) throw rpcError(error);
+      return mapMyData(data);
+    },
+
+    // delete_my_account wants a password entered just now, so this signs in
+    // again and uses that session. False when the password is wrong.
+    async deleteAccount({ email, password }) {
+      const session = await signIn({ email, password });
+      if (!session) return false;
+      const { error } = await asUser(session.accessToken).rpc('delete_my_account');
+      if (!error) return true;
+      await signOut(session.accessToken).catch(() => {}); // it expires by itself otherwise
+      throw rpcError(error);
     },
 
     async listFacilities(token, { sport, site, indoor, search } = {}) {
