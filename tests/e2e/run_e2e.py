@@ -3,7 +3,7 @@
 # then: pip install playwright && playwright install chromium && python3 tests/e2e/run_e2e.py
 # Screenshots go to tests/e2e/screenshots/ (not committed), so a run never changes the ones in
 # submitted reports. To refresh a report's screenshots, set SHOTS_DIR=docs/screenshots.
-import sys, datetime, json, urllib.request
+import sys, datetime, json, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -299,7 +299,8 @@ with sync_playwright() as p:
     ask("aisyah@graduate.utm.my"); p5.wait_for_selector("h1:has-text('Check your email')")
     check(p5.inner_text("main").replace("aisyah", "X") == unknown, "FR1.6 the page doesn't say whether an email has an account")
     p5.screenshot(path=f"{S3}/15-forgot-mobile.png", full_page=True)
-    emails = json.load(urllib.request.urlopen("http://localhost:4000/mock/emails"))
+    outbox = lambda: json.load(urllib.request.urlopen("http://localhost:4000/mock/emails"))
+    emails = [e for e in outbox() if "link" in e]
     check([e["to"] for e in emails] == ["aisyah@graduate.utm.my"], "FR1.6 only the registered address gets an email")
     p5.goto(emails[0]["link"]); p5.fill("#field-password", "Password456"); p5.fill("#field-confirmPassword", "Password45"); p5.click("button[type=submit]")
     check("match" in p5.inner_text(".field-error"), "FR1.6 the two new passwords must match")
@@ -315,6 +316,13 @@ with sync_playwright() as p:
     p5.wait_for_selector(".form-error")
     check("already been used" in p5.inner_text(".form-error") and p5.locator("text=Get a new link").count() == 1, "FR1.6 a used link says so and offers a new one")
     c5.close()
+
+    # US16: the email job runs every 5 seconds in the sample API.
+    for _ in range(40):
+        mine = [e for e in outbox() if e["to"] == "student@graduate.utm.my" and "text" in e]
+        if any("cancelled" in e["subject"] for e in mine): break
+        time.sleep(0.25)
+    check(any(e["subject"].startswith("Booking cancelled: ") and "Rujukan: 4S-" in e["text"] and "Reference: 4S-" in e["text"] for e in mine), "US16 a cancelled booking also sends an email, in both languages")
 
     # US22: download my data and delete my account, on a phone. The account was made above.
     c4 = b.new_context(viewport={"width": 360, "height": 780}, timezone_id="UTC", locale="en-GB", accept_downloads=True)

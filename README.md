@@ -24,10 +24,10 @@
 | 6 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute flow and Q&A | Ahmed Said | Done |
 | 7 | Screenshots | [`docs/screenshots/`](docs/screenshots/) | From the end-to-end browser run | Mohamed Salaheldin | Done |
 | 8 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | FB-13 to FB-48 | Ahmed Said | In Progress |
-| 9 | Database (Supabase PostgreSQL) | [`database/`](database/) | Schema, Row-Level Security, booking/closure functions, permissions, account-deletion rules, facility settings, audit log, notices, events with waitlist, usage report, data download and account deletion, seed, 173 tests + 4 concurrency tests | Adnan Ghadhban | Review |
-| 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth with password reset, facilities, availability, bookings, closures, facility settings, audit log, notices, events, usage report, my data and account deletion; 89 tests | Alrashadi Mohammed | Review |
-| 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, password reset, home page, directory, live calendar, My Bookings, notices, events with waitlist, admin closures, booking cancellation, facility settings, events, dashboard, activity log and My account; 47 tests | Abdelrahman Abdelkerim | Review |
-| 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 92 browser checks (Playwright) | Mohamed Salaheldin | Done |
+| 9 | Database (Supabase PostgreSQL) | [`database/`](database/) | Schema, Row-Level Security, booking/closure functions, permissions, account-deletion rules, facility settings, audit log, notices, events with waitlist, usage report, data download and account deletion, email queue, reminders, one-year limit on booking history, seed, 191 tests + 5 concurrency tests | Adnan Ghadhban | Review |
+| 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth with password reset, facilities, availability, bookings, closures, facility settings, audit log, notices, events, usage report, my data and account deletion; scheduled email job; 100 tests | Alrashadi Mohammed | Review |
+| 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, password reset, home page, directory, live calendar, My Bookings, notices, events with waitlist, admin closures, booking cancellation, facility settings, events, dashboard, activity log and My account; 48 tests | Abdelrahman Abdelkerim | Review |
+| 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 93 browser checks (Playwright) | Mohamed Salaheldin | Done |
 | 13 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
 | 14 | Figma wireframes | *to be added* | FB-27 | Abdelrahman Abdelkerim | To Do |
 | 15 | Deployment (Supabase + Cloudflare) | *Sprint 3* | Singapore Supabase project; Cloudflare Pages + Workers | Adnan Ghadhban | In Progress |
@@ -64,10 +64,10 @@ Sign in with `student@graduate.utm.my`, `ali@graduate.utm.my`, `staff@utm.my` or
 **Tests:**
 
 ```bash
-PSQL="psql -h localhost -U postgres" ./database/tests/run_tests.sh   # 173 checks + 4 concurrency
-cd backend && npm test                                                # 89
-cd frontend && npm test                                               # 47
-python3 tests/e2e/run_e2e.py                                          # 92 (needs the demo running)
+PSQL="psql -h localhost -U postgres" ./database/tests/run_tests.sh   # 191 checks + 5 concurrency
+cd backend && npm test                                                # 100
+cd frontend && npm test                                               # 48
+python3 tests/e2e/run_e2e.py                                          # 93 (needs the demo running)
 ```
 
 ---
