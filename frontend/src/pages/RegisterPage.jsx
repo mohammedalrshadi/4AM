@@ -17,7 +17,7 @@ export function RegisterPage() {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/facilities" replace />;
+  if (user) return <Navigate to="/" replace />;
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const isStudent = /@graduate\.utm\.my$/i.test(form.email.trim());
 
@@ -32,7 +32,7 @@ export function RegisterPage() {
       const result = await register({
         ...form, email: form.email.trim(), matricNo: isStudent ? form.matricNo.trim().toUpperCase() : '', preferredLanguage: lang,
       });
-      if (result.session) navigate('/facilities', { replace: true });
+      if (result.session) navigate('/', { replace: true });
       else setDone(true);
     } catch (err) {
       setErrors(err.fields || {});

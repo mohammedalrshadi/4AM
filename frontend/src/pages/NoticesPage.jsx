@@ -7,12 +7,12 @@ import { useNotices } from '../notices/NoticesContext.jsx';
 import { cancelReasonText } from '../lib/bookings.js';
 import { formatDate, formatTime } from '../lib/time.js';
 
-// US16: what happened to the user's bookings, newest first. Opening the page
+// US16: what happened to the user's bookings and events, newest first. Opening the page
 // marks what it shows as read; new ones keep their label until the next visit.
 export function NoticesPage() {
   const { token } = useAuth();
   const { markRead } = useNotices();
-  const { t, pick, lang, apiMessage } = useI18n();
+  const { t, apiMessage } = useI18n();
   const { key } = useLocation();
   const [notices, setNotices] = useState(null);
   const [nextBefore, setNextBefore] = useState(null);
@@ -52,21 +52,28 @@ export function NoticesPage() {
       {!notices && !error && <p className="status">{t('common.loading')}</p>}
       {notices?.length === 0 && <p className="muted">{t('notice.none')} <Link to="/facilities">{t('my.find')}</Link></p>}
       <ol className="log-list">
-        {notices?.map(({ id, kind, at, read, booking: b }) => (
-          <li key={id} className={read ? undefined : 'unread'}>
-            <p className="muted small">{formatDate(at, lang)}, {formatTime(at, lang)} {!read && <span className="status-tag open">{t('notice.new')}</span>}</p>
-            <h2>{t(`notice.${kind}`)}: {pick(b.facilityName)}</h2>
-            <p>{formatDate(b.start, lang)} · {formatTime(b.start, lang)}–{formatTime(b.end, lang)} <span className="muted small nowrap">· {t('my.ref')} {b.reference}</span></p>
-            {kind === 'booking.cancelled' && b.cancelledByOther && (
-              <>
-                {b.cancelReason && <p className="notice small">{t('my.cancelledBy', { reason: cancelReasonText(b.cancelReason, t) })}</p>}
-                <p><Link to={`/facilities/${b.facilityId}/book`}>{t('notice.rebook')}</Link></p>
-              </>
-            )}
-          </li>
-        ))}
+        {notices?.map((n) => <Notice key={n.id} notice={n} />)}
       </ol>
       {nextBefore && <button type="button" className="secondary" onClick={more} disabled={busy}>{t('notice.more')}</button>}
     </section>
+  );
+}
+
+function Notice({ notice: { kind, at, read, booking, event } }) {
+  const { t, pick, lang } = useI18n();
+  const about = booking ?? event;
+  const byOffice = kind === 'event.cancelled' || (kind === 'booking.cancelled' && booking.cancelledByOther);
+  return (
+    <li className={read ? undefined : 'unread'}>
+      <p className="muted small">{formatDate(at, lang)}, {formatTime(at, lang)} {!read && <span className="status-tag open">{t('notice.new')}</span>}</p>
+      <h2>{t(`notice.${kind}`)}: {pick(event ? event.title : booking.facilityName)}</h2>
+      <p>
+        {formatDate(about.start, lang)} · {formatTime(about.start, lang)}–{formatTime(about.end, lang)}{' '}
+        <span className="muted small nowrap">· {event ? pick(event.facilityName) : `${t('my.ref')} ${booking.reference}`}</span>
+      </p>
+      {byOffice && about.cancelReason && <p className="notice small">{t('my.cancelledBy', { reason: cancelReasonText(about.cancelReason, t) })}</p>}
+      {event && <p><Link to={`/events/${event.id}`}>{t('event.view')}</Link></p>}
+      {booking && byOffice && <p><Link to={`/facilities/${booking.facilityId}/book`}>{t('notice.rebook')}</Link></p>}
+    </li>
   );
 }

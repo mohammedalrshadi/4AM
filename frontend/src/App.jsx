@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
 import { NavBar } from './components/NavBar.jsx';
 import { NoticesProvider } from './notices/NoticesContext.jsx';
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
@@ -9,6 +9,11 @@ import { DirectoryPage } from './pages/DirectoryPage.jsx';
 import { FacilityDetailPage } from './pages/FacilityDetailPage.jsx';
 import { BookPage } from './pages/BookPage.jsx';
 import { MyBookingsPage } from './pages/MyBookingsPage.jsx';
+import { HomePage } from './pages/HomePage.jsx';
+import { EventsPage } from './pages/EventsPage.jsx';
+import { EventPage } from './pages/EventPage.jsx';
+import { AdminEventsPage } from './pages/AdminEventsPage.jsx';
+import { AdminEventPage } from './pages/AdminEventPage.jsx';
 import { NoticesPage } from './pages/NoticesPage.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
 import { AdminFacilitiesPage } from './pages/AdminFacilitiesPage.jsx';
@@ -22,7 +27,7 @@ export default function App() {
       <NavBar />
       <main className="container">
         <Routes>
-          <Route path="/" element={<Navigate to="/facilities" replace />} />
+          <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
@@ -30,10 +35,15 @@ export default function App() {
           <Route path="/facilities/:id" element={<ProtectedRoute><FacilityDetailPage /></ProtectedRoute>} />
           <Route path="/facilities/:id/book" element={<ProtectedRoute><BookPage /></ProtectedRoute>} />
           <Route path="/my-bookings" element={<ProtectedRoute><MyBookingsPage /></ProtectedRoute>} />
+          <Route path="/events" element={<ProtectedRoute><EventsPage /></ProtectedRoute>} />
+          <Route path="/events/:id" element={<ProtectedRoute><EventPage /></ProtectedRoute>} />
           <Route path="/notices" element={<ProtectedRoute><NoticesPage /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={['admin']}><AdminPage /></ProtectedRoute>} />
           <Route path="/admin/facilities" element={<ProtectedRoute roles={['admin']}><AdminFacilitiesPage /></ProtectedRoute>} />
           <Route path="/admin/facilities/:id" element={<ProtectedRoute roles={['admin']}><AdminFacilityEditPage /></ProtectedRoute>} />
+          <Route path="/admin/events" element={<ProtectedRoute roles={['admin']}><AdminEventsPage /></ProtectedRoute>} />
+          <Route path="/admin/events/new" element={<ProtectedRoute roles={['admin']}><AdminEventPage /></ProtectedRoute>} />
+          <Route path="/admin/events/:id" element={<ProtectedRoute roles={['admin']}><AdminEventPage /></ProtectedRoute>} />
           <Route path="/admin/log" element={<ProtectedRoute roles={['admin']}><AdminLogPage /></ProtectedRoute>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

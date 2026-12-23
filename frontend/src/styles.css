@@ -89,7 +89,7 @@ a { color: var(--green); }
 .card-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
 .facility-card { display: flex; flex-direction: column; gap: 0.4rem; height: 100%; padding: 1.2rem; border-radius: 12px; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); }
 .facility-card:hover { border-color: var(--green); }
-.facility-card h2 { margin: 0.2rem 0 0; font-size: 1.1rem; }
+.facility-card h2, .facility-card h3 { margin: 0.2rem 0 0; font-size: 1.1rem; }
 .facility-card p { margin: 0; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .sport-tag, .status-tag, .evidence-tag { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
@@ -167,6 +167,14 @@ a { color: var(--green); }
 .hours-row .check { width: 8.5rem; }
 .hours-row .times { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; }
 .settings-form .hours-row .times input { flex: 0 1 8.5rem; min-width: 0; padding-inline: 0.5rem; }
+.settings-form .pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.home-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+a.primary { text-align: center; text-decoration: none; }
+.event-text { white-space: pre-line; }
+.event-action { margin-top: 1.5rem; }
+.event-action .success, .event-action .notice { margin-bottom: 1rem; }
+.people-list { padding-left: 1.4rem; overflow-wrap: anywhere; }
+.people-list li { padding: 0.25rem 0; }
 .log-list { list-style: none; margin: 0 0 1rem; padding: 0; }
 .log-list > li { padding: 1rem 0; border-top: 1px solid var(--line); }
 .log-list p { margin: 0; }

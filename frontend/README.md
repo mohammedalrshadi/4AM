@@ -1,6 +1,6 @@
 # frontend/ — 4Sport React app
 
-Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-38, FB-39 and FB-48 (Sprint 3)
+Owner: **Abdelrahman Abdelkerim (A24MJ3025)** · Jira FB-27–FB-29 (Sprint 1), FB-33 (Sprint 2), FB-37, FB-38, FB-39 and FB-48 (Sprint 3)
 
 ## Run it
 
@@ -17,12 +17,15 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 |---|---|---|
 | `/login`, `/register` | Sign in; register with UTM email, optional matric, privacy consent | F1 |
 | `/privacy` | Bilingual privacy notice | NFR-P2 |
+| `/` | Home: next bookings and events, upcoming events | US17 |
+| `/events`, `/events/:id` | Browse events; register, join the waitlist or leave | US17, US18 |
 | `/facilities` | Directory: sport tabs, site, indoor/outdoor, search, Open/Closed, evidence badges | F2 |
 | `/facilities/:id` | Detail: rules, hours, managing unit, source | F2 |
 | `/facilities/:id/book` | Live calendar: pick a date and consecutive slots, within the facility's rules | F3, F4 |
 | `/my-bookings` | Upcoming and past bookings, cancel | F4 |
 | `/notices` | Notices about your bookings (confirmed, cancelled, closed), with an unread badge in the navigation bar | US16 |
 | `/admin` | Haze / maintenance closures; cancel a single booking with a reason (admins only) | F7 (early), US14 |
+| `/admin/events`, `/admin/events/new`, `/admin/events/:id` | Publish, edit or cancel an event; see who registered (admins only) | US17 |
 | `/admin/facilities`, `/admin/facilities/:id` | Edit a facility's details, booking rules and opening hours, or hide it (admins only) | US20 |
 | `/admin/log` | What admins changed, when and why (admins only) | US21 |
 
@@ -35,6 +38,6 @@ npm run dev               # http://localhost:5173 (calls the API on :4000)
 ## Tests and build
 
 ```bash
-npm test          # 36 tests: validation, session renewal, facility form, Malaysia time, BM/EN completeness
+npm test          # 40 tests: validation, session renewal, facility form, events, Malaysia time, BM/EN completeness
 npm run build     # dist/ for Cloudflare Pages (public/_redirects handles routes)
 ```

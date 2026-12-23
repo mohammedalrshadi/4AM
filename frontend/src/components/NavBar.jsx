@@ -16,6 +16,7 @@ export function NavBar() {
       {user && (
         <nav className="nav-links" aria-label="Main">
           <NavLink to="/facilities">{t('nav.facilities')}</NavLink>
+          <NavLink to="/events">{t('nav.events')}</NavLink>
           <NavLink to="/my-bookings">{t('nav.myBookings')}</NavLink>
           <NavLink to="/notices" aria-label={unread ? t('nav.noticesUnread', { n: unread }) : undefined}>
             {t('nav.notices')}{unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : unread}</span>}

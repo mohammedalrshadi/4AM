@@ -16,7 +16,7 @@ export function LoginPage() {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/facilities" replace />;
+  if (user) return <Navigate to="/" replace />;
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const onSubmit = async (e) => {
@@ -28,7 +28,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(form.email.trim(), form.password);
-      navigate(location.state?.from || '/facilities', { replace: true });
+      navigate(location.state?.from || '/', { replace: true });
     } catch (err) {
       setErrors(err.fields || {});
       setFormError(err);
