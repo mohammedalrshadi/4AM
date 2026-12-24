@@ -141,6 +141,7 @@ test('US16 the Worker stays within Cloudflare\'s 50 requests and keeps the keys 
   const mails = calls.filter((c) => c.url === 'https://api.brevo.com/v3/smtp/email');
   assert.equal(mails.length, EMAILS_PER_RUN);
   assert.deepEqual(mails[0].body.to, [{ email: 'siti@utm.my', name: 'Siti <b>' }]);
+  assert.equal(mails[0].body.replyTo.email, ENV.EMAIL_FROM); // Brevo may replace the sender
   assert.equal(mails[0].headers['api-key'], 'mail-key');
   assert.ok(!JSON.stringify(mails).includes('sb_secret_x'));
   const db = calls.filter((c) => c.url.startsWith('https://db.test'));

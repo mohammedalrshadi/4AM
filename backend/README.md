@@ -66,7 +66,7 @@ It sends through [Brevo](https://www.brevo.com/features/email-api/), whose free 
 
 To set it up, after the Supabase steps in `database/README.md`:
 
-1. In Brevo, verify the sender address and create an API key. Brevo also recommends authenticating your own domain, so that emails don't land in spam.
+1. In Brevo, add the team's shared address as a sender, verify it, and create an API key. Use a shared address, not a personal one: every user sees it.
 2. Fill in the addresses under `[vars]` in `src/email-job/wrangler.toml`.
 3. Set the two secrets. The command asks for the value, so it never ends up in a file:
    ```bash
@@ -76,6 +76,17 @@ To set it up, after the Supabase steps in `database/README.md`:
 4. `npx wrangler deploy --config src/email-job/wrangler.toml`
 
 The Supabase secret key can read and change everything. Keep it out of git, chats, `.env` files of the API, and the frontend.
+
+### Sending without a domain
+
+The team has no web domain, so emails leave from a free address (such as Gmail) verified in Brevo. This has consequences:
+
+- Brevo [replaces a free sender address](https://help.brevo.com/hc/en-us/articles/14925263522578) with one of its own and calls this temporary. The name stays "4Sport", and the job sets the team's address as the reply address.
+- Emails are more likely to land in spam, so the app tells people to look there.
+- **Test this first, before UAT:** send a sign-up, a password reset and a booking email to one real `@graduate.utm.my` and one real `@utm.my` inbox. If they don't arrive, the team needs a domain. In-app notices work without email, but sign-up and password reset don't.
+- The 300 emails a day are shared with the sign-up and password reset emails Supabase sends through Brevo.
+
+With a domain, authenticate it in Brevo and change `EMAIL_FROM`; the code stays the same.
 
 ## Tests
 

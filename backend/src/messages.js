@@ -5,7 +5,7 @@ export const MESSAGES = {
   AUTH_REQUIRED:            [401, 'Please sign in to continue.', 'Sila log masuk untuk teruskan.'],
   SESSION_EXPIRED:          [401, 'Your session has expired. Please sign in again.', 'Sesi anda telah tamat. Sila log masuk semula.'],
   BAD_CREDENTIALS:          [401, 'Email or password is incorrect.', 'E-mel atau kata laluan tidak betul.'],
-  EMAIL_NOT_CONFIRMED:      [403, 'Please confirm your email first. Check your UTM inbox.', 'Sila sahkan e-mel anda dahulu. Semak peti masuk UTM anda.'],
+  EMAIL_NOT_CONFIRMED:      [403, 'Please confirm your email first. Check your UTM inbox and spam folder.', 'Sila sahkan e-mel anda dahulu. Semak peti masuk UTM dan folder spam anda.'],
   FORBIDDEN:                [403, 'You do not have permission to do this.', 'Anda tiada kebenaran untuk melakukan ini.'],
   NOT_ADMIN:                [403, 'Only administrators can do this.', 'Hanya pentadbir boleh melakukan ini.'],
   EMAIL_DOMAIN_NOT_ALLOWED: [403, 'Only UTM emails (@graduate.utm.my or @utm.my) can register.', 'Hanya e-mel UTM (@graduate.utm.my atau @utm.my) boleh mendaftar.'],

@@ -21,7 +21,7 @@ Owner: **Adnan Ghadhban (A24MJ4019)** · Jira FB-21, FB-22, FB-23 (Sprint 1), FB
 1. Create a project in the **Southeast Asia (Singapore)** region (the region cannot be changed later).
 2. **SQL Editor:** run the files in `migrations/` in number order, then `seed/001_facilities.sql`. If you ever re-run one, run every later one again after it: they replace parts of the earlier files. Once the first reminder exists, 006 refuses to run again; write a new migration instead.
 3. **Authentication → Hooks → Before User Created:** choose Postgres function `public.hook_before_user_created`.
-4. **Authentication → Sign In / Providers → Email:** keep *Confirm email* ON. Set up custom SMTP (the built-in mailer sends only 2 emails per hour), and keep *Email OTP expiration* at 3600 seconds, the hour our email promises.
+4. **Authentication → Sign In / Providers → Email:** keep *Confirm email* ON. Set up custom SMTP, because the built-in mailer only reaches the project's own team: use the SMTP server, login and SMTP key shown in Brevo (the SMTP key is not the API key), with the same sender as the email job (`backend/README.md`). Supabase then allows 30 emails an hour; raise this under *Rate Limits* before UAT. Also keep *Email OTP expiration* at 3600 seconds, the hour our email promises.
    - **Authentication → URL Configuration → Site URL:** the address of the app. Links in emails start with it.
    - **Authentication → Emails → Confirm sign up:** paste `backend/email-templates/confirm-email.html`.
    - **Authentication → Emails → Reset password:** paste `backend/email-templates/reset-password.html`; the subject is in its first line. Without it, reset links don't open our page.

@@ -56,7 +56,7 @@ export const STRINGS = {
     'register.submit': 'Register',
     'register.submitting': 'Creating account…',
     'register.haveAccount': 'Already registered?',
-    'register.checkEmail': 'Account created. Check your UTM inbox to confirm your email, then sign in.',
+    'register.checkEmail': 'Account created. Check your UTM inbox and spam folder to confirm your email, then sign in.',
     'register.done': 'Almost there',
     'register.toLogin': 'Go to sign in',
 
@@ -434,7 +434,7 @@ export const STRINGS = {
     'register.submit': 'Daftar',
     'register.submitting': 'Sedang mendaftar…',
     'register.haveAccount': 'Sudah berdaftar?',
-    'register.checkEmail': 'Akaun telah dicipta. Semak peti masuk UTM anda untuk mengesahkan e-mel, kemudian log masuk.',
+    'register.checkEmail': 'Akaun telah dicipta. Semak peti masuk UTM dan folder spam anda untuk mengesahkan e-mel, kemudian log masuk.',
     'register.done': 'Hampir selesai',
     'register.toLogin': 'Pergi ke log masuk',
 

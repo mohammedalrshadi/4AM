@@ -39,9 +39,11 @@ function supabaseJobs({ SUPABASE_URL, SUPABASE_SECRET_KEY: key }) {
 }
 
 // To use another email company, change this function and BREVO.
+// replyTo: without a domain of our own, Brevo may replace the sender with an
+// address of its own, and answers must still reach the team.
 const brevoSender = ({ EMAIL_API_KEY, EMAIL_FROM, EMAIL_API_URL = BREVO }) => ({ to, subject, text, html }) =>
   post('Brevo', EMAIL_API_URL, { 'api-key': EMAIL_API_KEY }, {
-    sender: { name: '4Sport', email: EMAIL_FROM }, to: [to], subject, textContent: text, htmlContent: html,
+    sender: { name: '4Sport', email: EMAIL_FROM }, replyTo: { name: '4Sport', email: EMAIL_FROM }, to: [to], subject, textContent: text, htmlContent: html,
   });
 
 export default {
