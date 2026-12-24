@@ -549,10 +549,10 @@ Whether 4Sport improves satisfaction (2.09 out of 5 in the survey) can only be m
 |---|---|---|
 | Final software product | Prototype complete, F1–F7, EN and BM | Peer review and merge |
 | Test results and UAT | 550 / 550 automated checks; walkthrough done | UAT with real users, if required in ADP1 |
-| Technical documents | READMEs, setup guide, API and data model up to date | Final check after the merge |
+| Technical documents | READMEs, setup, API and data model current | Final check after the merge |
 | Repository and release | Sprint 3 branches ready locally | Push, review, merge, tag **v1.0.0** |
 | Report | This document | Fill in the marked parts |
-| Slides | Drafted, 18 slides | Members add their own work, then rehearse |
+| Slides | Drafted, 18 slides | Fill in own work, rehearse |
 | Poster, demo | Not started | Prepare and rehearse |
 
 ### 7.2 Running the final demo
