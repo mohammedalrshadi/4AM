@@ -51,7 +51,7 @@ The goal proposed in the Sprint 2 report also included putting 4Sport online. Th
 | Integrate and validate the full system | Tested together as a prototype; not online | Achieved for the prototype |
 | Comprehensive testing, including UAT | 550 automated checks pass; an acceptance walkthrough was done, but no UAT with real users | Partly achieved |
 | Incorporate stakeholder feedback | Lecturer's guidance applied; no answer from the sports office on record | Partly achieved |
-| Finalise documentation and submission materials | READMEs and this report updated; slides, poster and release to follow | In progress |
+| Finalise documentation and submission materials | READMEs and this report updated, slides drafted; poster and release to follow | In progress |
 
 ### 1.4 Sprint scope
 
@@ -552,7 +552,8 @@ Whether 4Sport improves satisfaction (2.09 out of 5 in the survey) can only be m
 | Technical documents | READMEs, setup guide, API and data model up to date | Final check after the merge |
 | Repository and release | Sprint 3 branches ready locally | Push, review, merge, tag **v1.0.0** |
 | Report | This document | Fill in the marked parts |
-| Slides, poster, demo | Not started | Prepare and rehearse |
+| Slides | Drafted, 18 slides | Members add their own work, then rehearse |
+| Poster, demo | Not started | Prepare and rehearse |
 
 ### 7.2 Running the final demo
 
