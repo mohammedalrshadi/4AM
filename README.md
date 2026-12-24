@@ -8,7 +8,7 @@
 | **Lecturer** | Dr. Halinawati Bt Hirol |
 | **Group** | 5AM Group |
 | **University** | Universiti Teknologi Malaysia Kuala Lumpur (UTMKL), MJIIT |
-| **Status (16 Dec 2026)** | Sprint 1 (F1, F2) and Sprint 2 (F3, F4, closures) built and tested; live Supabase/Cloudflare deployment in Sprint 3 |
+| **Status (24 Dec 2026)** | All features (F1–F7) built and tested as a prototype with sample data; Sprint 3 code awaits peer review. Hosting, real emails and tests with real users continue in ADP2 |
 
 ---
 
@@ -20,17 +20,18 @@
 | 2 | Requirements research | [`docs/UTM_Requirements_Research.md`](docs/UTM_Requirements_Research.md) | How bookings, sign-in, haze closures and PDPA work at UTM KL; FR/NFR IDs; open questions | Mohamed Salaheldin | Done |
 | 3 | Sprint 1 report (revised) | [`docs/Sprint1_Report_4Sport.md`](docs/Sprint1_Report_4Sport.md) · [PDF](docs/Sprint1_Report_4Sport.pdf) | 7 chapters: planning, backlog, implementation, progress, review, retrospective, Sprint 2 prep | Mohamed Salaheldin | Review |
 | 4 | Sprint 2 report | [`docs/Sprint2_Report_4Sport.md`](docs/Sprint2_Report_4Sport.md) · [PDF](docs/Sprint2_Report_4Sport.pdf) | Same 7 chapters for F3/F4 and closures, with screenshots | Mohamed Salaheldin | Review |
+| 4a | Sprint 3 report (final) | [`docs/Sprint3_Report_4Sport.md`](docs/Sprint3_Report_4Sport.md) | Same 7 chapters for F5–F7, defects, tests, acceptance walkthrough and sprint comparison | Mohamed Salaheldin | In Progress |
 | 5 | Jira task sheets | [`docs/Jira_Sprint1_4Sport.md`](docs/Jira_Sprint1_4Sport.md) · [`docs/Jira_Sprint2_4Sport.md`](docs/Jira_Sprint2_4Sport.md) | Tasks, owners, story points, status (CSV copies alongside) | Ahmed Said | Done |
 | 6 | Sprint 1 presentation script | [`docs/Sprint1_Presentation_Script.md`](docs/Sprint1_Presentation_Script.md) | 5-minute flow and Q&A | Ahmed Said | Done |
 | 7 | Screenshots | [`docs/screenshots/`](docs/screenshots/) | From the end-to-end browser run | Mohamed Salaheldin | Done |
-| 8 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | FB-13 to FB-48 | Ahmed Said | In Progress |
+| 8 | Jira board | [FB board](https://mohmedalrashadi.atlassian.net/jira/core/projects/FB/board) | FB-13 to FB-50 | Ahmed Said | In Progress |
 | 9 | Database (Supabase PostgreSQL) | [`database/`](database/) | Schema, Row-Level Security, booking/closure functions, permissions, account-deletion rules, facility settings, audit log, notices, events with waitlist, usage report, data download and account deletion, email queue, reminders, one-year limit on booking history, seed, 191 tests + 5 concurrency tests | Adnan Ghadhban | Review |
 | 10 | Backend (Node.js + Express) | [`backend/`](backend/) | REST API: auth with password reset, facilities, availability, bookings, closures, facility settings, audit log, notices, events, usage report, my data and account deletion; scheduled email job; 100 tests | Alrashadi Mohammed | Review |
 | 11 | Frontend (React) | [`frontend/`](frontend/) | BM/EN app: login, password reset, home page, directory, live calendar, My Bookings, notices, events with waitlist, admin closures, booking cancellation, facility settings, events, dashboard, activity log and My account; 51 tests | Abdelrahman Abdelkerim | Review |
 | 12 | End-to-end test | [`tests/e2e/run_e2e.py`](tests/e2e/run_e2e.py) | 98 browser checks (Playwright) | Mohamed Salaheldin | Done |
 | 13 | Student survey (n = 46) | [Google Form](https://forms.gle/BPTUSQA6GM7fgRT680) | Evidence for the problem statement | Mohamed Salaheldin | Done |
 | 14 | Figma wireframes | *to be added* | FB-27 | Abdelrahman Abdelkerim | To Do |
-| 15 | Deployment (Supabase + Cloudflare) | *Sprint 3* | Singapore Supabase project; Cloudflare Pages + Workers | Adnan Ghadhban | In Progress |
+| 15 | Deployment (Supabase + Cloudflare) | *ADP2* | Supabase project created with its database (24 Dec); sign-in settings, emails and Cloudflare hosting to do | Adnan Ghadhban | In Progress |
 
 **Review** means built and tested, waiting for a teammate's code review.
 
@@ -78,7 +79,7 @@ python3 tests/e2e/run_e2e.py                                          # 98 (need
 |---|---|---|
 | 1 | Setup; **F1** UTM-email login with roles; **F2** facility directory (UTM KL campus + KSJ) | Built and tested |
 | 2 | **F3** live availability calendar; **F4** booking and cancellation with conflict check; haze/maintenance closures | Built and tested |
-| 3 | **F5** notifications; **F6** events; **F7** admin dashboard; deployment; user acceptance testing | In progress |
+| 3 | **F5** notifications; **F6** events; **F7** admin dashboard; privacy tools; defect fixes | Built and tested; awaiting peer review |
 
 ## Tech stack
 
