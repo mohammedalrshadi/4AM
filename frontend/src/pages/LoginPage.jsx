@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { Field } from '../components/Field.jsx';
-import { validateLoginForm } from '../lib/validation.js';
+import { validateLoginForm, withoutError } from '../lib/validation.js';
 
 // F1 Login (FB-28): US01, AC01–AC03.
 export function LoginPage() {
@@ -17,7 +17,11 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors(withoutError(errors, e.target.name));
+    setFormError(null);
+  };
 
   const onSubmit = async (e) => {
     e.preventDefault();

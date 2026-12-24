@@ -10,3 +10,5 @@ export function cancelReasonText(reason, t) {
 // FR4.5: the last moment a booking can be cancelled online, using that
 // facility's own cut-off rather than a fixed two hours.
 export const cancelDeadline = (b) => new Date(Date.parse(b.start) - b.cancelCutoffMinutes * 60000).toISOString();
+// Administrators have no cut-off, as in cancel_booking in database/migrations.
+export const canCancelOnline = (b, role, now = Date.now()) => role === 'admin' || now <= Date.parse(cancelDeadline(b));

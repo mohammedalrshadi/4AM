@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { Field } from '../components/Field.jsx';
-import { validateRegisterForm } from '../lib/validation.js';
+import { validateRegisterForm, withoutError } from '../lib/validation.js';
 
 // F1 Registration: UTM emails only (FR1.1), role from the domain (FR1.3),
 // optional matric (FR1.5), privacy notice accepted (NFR-P2).
@@ -18,7 +18,11 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+    setErrors(withoutError(errors, e.target.name));
+    setFormError(null);
+  };
   const isStudent = /@graduate\.utm\.my$/i.test(form.email.trim());
 
   const onSubmit = async (e) => {

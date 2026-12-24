@@ -13,6 +13,10 @@ export function validateLoginForm({ email = '', password = '' }) {
   return errors;
 }
 
+// Correcting a field removes its message; a new password may also fix the second box.
+export const withoutError = (errors, name) => Object.fromEntries(Object.entries(errors)
+  .filter(([key]) => key !== name && !(name === 'password' && key === 'confirmPassword')));
+
 export function validateForgotForm({ email = '' }) {
   if (!email.trim()) return { email: 'required' };
   return isUtmEmail(email) ? {} : { email: 'utm_email_only' };

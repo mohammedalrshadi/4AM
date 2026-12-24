@@ -4,11 +4,11 @@ import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { formatDate, formatTime } from '../lib/time.js';
-import { cancelDeadline, cancelReasonText } from '../lib/bookings.js';
+import { canCancelOnline, cancelDeadline, cancelReasonText } from '../lib/bookings.js';
 
 // F4: My Bookings, split into upcoming and past (FR4.7), with cancellation (FR4.5).
 export function MyBookingsPage() {
-  const { token } = useAuth();
+  const { user, token } = useAuth();
   const { t, pick, lang, apiMessage } = useI18n();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -50,9 +50,9 @@ export function MyBookingsPage() {
                   <h3>{pick(b.facilityName)}</h3>
                   <p>{when(b)}</p>
                   <p className="muted small">{t('my.ref')} {b.reference} · <span className="status-tag open">{t('status.confirmed')}</span></p>
-                  <p className="muted small">{t('my.cutoff', { date: formatDate(cancelDeadline(b), lang), time: formatTime(cancelDeadline(b), lang) })}</p>
+                  <p className="muted small">{t(canCancelOnline(b, user.role) ? 'my.cutoff' : 'my.cutoffPassed', { date: formatDate(cancelDeadline(b), lang), time: formatTime(cancelDeadline(b), lang) })}</p>
                 </div>
-                {confirming === b.id ? (
+                {canCancelOnline(b, user.role) && (confirming === b.id ? (
                   <div className="confirm-box" role="alertdialog" aria-label={t('my.cancelConfirm')}>
                     <p>{t('my.cancelConfirm')}</p>
                     <button type="button" className="danger" onClick={() => cancel(b.id)} disabled={busy}>{t('my.yesCancel')}</button>
@@ -60,7 +60,7 @@ export function MyBookingsPage() {
                   </div>
                 ) : (
                   <button type="button" className="secondary" onClick={() => setConfirming(b.id)}>{t('my.cancel')}</button>
-                )}
+                ))}
               </li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUtmEmail, resetTokenFrom, validateForgotForm, validateLoginForm, validateNewPassword, validateRegisterForm } from './validation.js';
+import { isUtmEmail, resetTokenFrom, validateForgotForm, validateLoginForm, validateNewPassword, validateRegisterForm, withoutError } from './validation.js';
 
 describe('validateLoginForm (TC03)', () => {
   it('flags empty fields', () => expect(validateLoginForm({})).toEqual({ email: 'required', password: 'required' }));
@@ -41,4 +41,10 @@ describe('validateRegisterForm', () => {
       .toEqual({ matricNo: 'invalid_matric', password: 'password_too_short', confirmPassword: 'passwords_mismatch', acceptPrivacy: 'required' });
   });
   it('rejects non-UTM email', () => expect(validateRegisterForm({ ...valid, email: 'x@gmail.com' }).email).toBe('utm_email_only'));
+});
+
+it('correcting a field removes only its own error', () => {
+  const errors = { email: 'utm_email_only', password: 'password_too_short', confirmPassword: 'passwords_mismatch' };
+  expect(withoutError(errors, 'email')).toEqual({ password: 'password_too_short', confirmPassword: 'passwords_mismatch' });
+  expect(withoutError(errors, 'password')).toEqual({ email: 'utm_email_only' });
 });

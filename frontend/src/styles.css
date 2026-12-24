@@ -55,7 +55,7 @@ a { color: var(--green); }
 .small { font-size: 0.9rem; }
 .nowrap { white-space: nowrap; }
 .status { color: var(--muted); padding: 1rem 0; }
-.back-link { display: block; margin-bottom: 1rem; }
+.back-link { display: block; width: fit-content; margin-bottom: 1rem; }
 .notice { background: var(--amber-bg); border-left: 4px solid var(--amber); padding: 0.6rem 0.9rem; border-radius: 6px; }
 .notice.warn { background: var(--red-bg); border-color: var(--red); }
 .success { background: var(--green-bg); color: var(--green); padding: 0.6rem 0.9rem; border-radius: 6px; font-weight: 600; margin: 0 0 0.75rem; }
@@ -136,7 +136,7 @@ a { color: var(--green); }
 .slot-closed { background: var(--red-bg); color: var(--red); border-color: #f1b5ae; }
 .slot-past { background: #f3f4f2; color: #6b7280; border-color: var(--line); }
 .booking-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; padding: 0.9rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 -2px 12px rgba(19, 35, 58, 0.08); }
-.booking-bar .success, .booking-bar .form-error { width: 100%; margin: 0; }
+.booking-bar .success, .booking-bar .form-error, .booking-bar .notice { width: 100%; margin: 0; }
 
 /* My bookings */
 .booking-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }

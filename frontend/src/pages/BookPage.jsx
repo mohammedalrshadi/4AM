@@ -4,6 +4,7 @@ import { apiFetch } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { addDays, dayOfWeek, formatDate, formatTime, klToday } from '../lib/time.js';
+import { canCancelOnline } from '../lib/bookings.js';
 import { watchFacility } from '../lib/realtime.js';
 
 const POLL_SECONDS = 10;
@@ -11,7 +12,7 @@ const POLL_SECONDS = 10;
 // F3 live availability calendar + F4 booking (Sprint 2).
 export function BookPage() {
   const { id } = useParams();
-  const { token } = useAuth();
+  const { user, token } = useAuth();
   const { t, pick, lang, apiMessage } = useI18n();
   const [params, setParams] = useSearchParams();
   const today = klToday();
@@ -97,6 +98,9 @@ export function BookPage() {
   };
 
   const chosen = selected.map((s) => slots?.find((x) => x.start === s)).filter(Boolean);
+  const { cancelCutoffMinutes } = facility.rules;
+  const noCancel = chosen.length > 0 && !canCancelOnline({ start: chosen[0].start, cancelCutoffMinutes }, user.role);
+  const noneFree = slots && !slots.some((s) => s.status === 'available');
   const modeText = mode === 'live' ? t('cal.live') : mode === 'paused' ? t('cal.paused', { n: POLL_SECONDS }) : t('cal.polling', { n: POLL_SECONDS });
 
   return (
@@ -156,8 +160,9 @@ export function BookPage() {
             <strong>{t('cal.summary', { date: formatDate(date, lang), from: formatTime(chosen[0].start, lang), to: formatTime(chosen[chosen.length - 1].end, lang) })}</strong>
             <button type="button" className="primary inline" onClick={book} disabled={busy}>{busy ? t('cal.booking') : t('cal.confirm')}</button>
             <button type="button" className="link-button dark" onClick={() => setSelected([])}>{t('cal.clear')}</button>
+            {noCancel && <p className="notice small">{t('cal.noCancel', { n: cancelCutoffMinutes / 60 })}</p>}
           </>
-        ) : !result && <span className="muted">{t('cal.noneSelected')}</span>}
+        ) : !result && <span className="muted">{t(noneFree ? 'cal.noneFree' : 'cal.noneSelected')}</span>}
       </div>
     </section>
   );

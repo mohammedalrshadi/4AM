@@ -22,7 +22,7 @@ export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-// FR1.5: e.g. A24MJ3026 (letter, intake year, faculty code, 4 digits)
+// FR1.5: e.g. A24MJ0001 (letter, intake year, faculty code, 4 digits)
 export const MATRIC_RE = /^[A-Z]\d{2}[A-Z]{2}\d{4}$/;
 
 // FR1.1 / FR1.3: exact UTM domains; the role follows the domain.

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { Field } from '../components/Field.jsx';
-import { resetTokenFrom, validateNewPassword } from '../lib/validation.js';
+import { resetTokenFrom, validateNewPassword, withoutError } from '../lib/validation.js';
 
 const LINK_USED_UP = ['RESET_LINK_INVALID', 'PASSWORD_TOO_WEAK']; // trying again needs a new link
 
@@ -18,7 +18,11 @@ export function ResetPasswordPage() {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors(withoutError(errors, e.target.name));
+    setFormError(null);
+  };
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError(null);

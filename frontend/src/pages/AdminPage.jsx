@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { AdminBookings } from '../components/AdminBookings.jsx';
 import { AdminNav } from '../components/AdminNav.jsx';
+import { closureErrors } from '../lib/closures.js';
 import { formatDate, formatTime, isoToLocalInput, localInputToIso } from '../lib/time.js';
 
 const REASONS = ['haze', 'maintenance', 'event', 'public_holiday', 'exam_week', 'other'];
@@ -24,6 +25,7 @@ export function AdminPage() {
   });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -34,10 +36,22 @@ export function AdminPage() {
     load();
   }, [token, load]);
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors({});
+    setMessage(null);
+    setConfirming(false); // the question was about the old values
+  };
 
-  const submit = async (e) => {
+  const ask = (e) => {
     e.preventDefault();
+    const found = closureErrors(form);
+    setErrors(found);
+    setMessage(null);
+    setConfirming(Object.keys(found).length === 0);
+  };
+
+  const submit = async () => {
     setBusy(true);
     setMessage(null);
     setErrors({});
@@ -54,6 +68,7 @@ export function AdminPage() {
       setMessage({ error: err });
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
   };
 
@@ -66,12 +81,14 @@ export function AdminPage() {
     ? pick(facilities.find((f) => f.id === c.facilityId)?.name) || t('admin.scope.facility')
     : t(`admin.scope.${c.scope}`));
 
+  const at = (local) => { const iso = localInputToIso(local); return `${formatDate(iso, lang)} ${formatTime(iso, lang)}`; };
+
   return (
     <section>
       <AdminNav />
       <h2>{t('admin.closures')}</h2>
       <p className="muted">{t('admin.intro')}</p>
-      <form className="panel admin-form" onSubmit={submit} noValidate>
+      <form className="panel admin-form" onSubmit={ask} noValidate>
         <label>{t('admin.scope')}
           <select name="scope" value={form.scope} onChange={onChange}>
             {['outdoor', 'facility', 'all'].map((s) => <option key={s} value={s}>{t(`admin.scope.${s}`)}</option>)}
@@ -86,7 +103,9 @@ export function AdminPage() {
             {errors.facilityId && <span className="field-error">{t(`err.${errors.facilityId}`)}</span>}
           </label>
         )}
-        <label>{t('admin.start')} (MYT)<input type="datetime-local" name="start" value={form.start} onChange={onChange} /></label>
+        <label>{t('admin.start')} (MYT)<input type="datetime-local" name="start" value={form.start} onChange={onChange} aria-invalid={Boolean(errors.start)} />
+          {errors.start && <span className="field-error">{t(`err.${errors.start}`)}</span>}
+        </label>
         <label>{t('admin.end')} (MYT)<input type="datetime-local" name="end" value={form.end} onChange={onChange} aria-invalid={Boolean(errors.end)} />
           {errors.end && <span className="field-error">{t(`err.${errors.end}`)}</span>}
         </label>
@@ -96,7 +115,13 @@ export function AdminPage() {
           </select>
         </label>
         <label className="wide">{t('admin.note')}<input name="note" value={form.note} onChange={onChange} placeholder={t('admin.notePlaceholder')} maxLength={300} /></label>
-        <button type="submit" className="primary inline" disabled={busy}>{busy ? t('admin.creating') : t('admin.create')}</button>
+        {confirming ? (
+          <div className="confirm-box wide" role="alertdialog" aria-label={t('admin.create')}>
+            <p>{t('admin.confirm', { what: scopeText(form), from: at(form.start), to: at(form.end) })}</p>
+            <button type="button" className="danger" onClick={submit} disabled={busy}>{busy ? t('admin.creating') : t('admin.yesClose')}</button>
+            <button type="button" className="link-button dark" onClick={() => setConfirming(false)} autoFocus>{t('admin.goBack')}</button>
+          </div>
+        ) : <button type="submit" className="primary inline">{t('admin.create')}</button>}
         {message?.ok && <p className="success wide" role="status">{message.ok}</p>}
         {message?.error && <p className="form-error wide" role="alert">{apiMessage(message.error)}</p>}
       </form>

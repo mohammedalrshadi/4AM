@@ -48,7 +48,7 @@ export function ForgotPasswordPage() {
       <h1>{t('forgot.title')}</h1>
       <p className="muted">{t('forgot.intro')}</p>
       <form onSubmit={onSubmit} noValidate>
-        <Field label={t('register.email')} name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <Field label={t('register.email')} name="email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors({}); setFormError(null); }} error={errors.email} />
         {formError && !errors.email && <p className="form-error" role="alert">{apiMessage(formError)}</p>}
         <button type="submit" className="primary" disabled={submitting}>{submitting ? t('forgot.submitting') : t('forgot.submit')}</button>
       </form>
