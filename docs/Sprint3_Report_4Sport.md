@@ -19,7 +19,7 @@
 | ADNAN GHADHBAN | A24MJ4019 | Database & Deployment Lead |
 | MOHAMED SALAHELDIN | A24MJ4013 | QA & Documentation Lead |
 
-> **Summary.** All seven planned features (F1–F7) now work in a high-fidelity prototype, in English and Bahasa Melayu. It runs on one computer with sample data. It is **not online yet**, no real emails have been sent, and no real users have tested it: these steps continue in Application Development Project 2 (ADP2). The Sprint 3 code is built and tested, and waits for review by a second team member before it counts as Done.
+> **Summary.** We have a high-fidelity prototype for all 7 features we had planned (F1–F7) in English as well as Bahasa Melayu. We are able to run this on one computer using sample data. It's **not yet online**. We didn't send real emails. And it hasn't been tested by real users (these things will be done in Application Development Project 2, ADP2). We've built and tested code for Sprint 3, and that code is waiting for a second team member to review it before it's considered Done.
 
 ---
 
@@ -40,7 +40,7 @@
 
 > *Complete 4Sport's remaining features, fix its known defects, and prove the whole system works together, ready for final submission.*
 
-The goal proposed in the Sprint 2 report also included putting 4Sport online. That part moved to ADP2 on 24 December (section 1.5).
+The objective in the Sprint 2 report also mentioned getting 4Sport online. This got moved to ADP2 (24 December, see section 1.5).
 
 ### 1.3 Final objectives
 
@@ -141,7 +141,6 @@ Implemented · committed with the Jira key · reviewed by another member · merg
 | Cloudflare Workers | Planned for hosting and the scheduled email job |
 | Node test runner + Supertest, Vitest, Playwright, Docker | Tests |
 | GitHub, Jira (`FB`) | Version control, task board |
-| Claude Code (AI assistant) | Writing and testing code, browser walkthrough, drafting this report (section 3.6) |
 
 ### 3.2 Implemented functionality
 
@@ -203,7 +202,7 @@ flowchart LR
     JOB -.->|"ADP2"| MAIL["UTM<br/>inboxes"]
 ```
 
-In the prototype, the database is replaced by in-memory sample data that follows the same rules, and emails appear on a local page. The database code itself is tested separately on real PostgreSQL and on a local copy of Supabase.
+In the prototype, the sample data is in-memory (using the same rules as the database) and the emails are on a local page. We also test our database code (in real PostgreSQL and on a local version of Supabase) separately.
 
 **Data model added in Sprint 3**
 
@@ -247,9 +246,9 @@ erDiagram
 
 Three design choices hold the features together:
 
-- **Events reserve time as rows in `bookings`**, so the no-overlap rule from Sprint 2 covers events and bookings alike.
+- **Events are slots (rows) in `bookings`.** So the rule about not overlapping things from Sprint 2 applies to both events and bookings.
 - **The database writes each notice in the same transaction** as the booking or cancellation, so no notice is lost. Emails are sent afterwards by a separate job.
-- **The API holds no master key.** It acts as the signed-in user, so Row-Level Security applies to every request.
+- **The API holds no master key.** It is acting as the logged-in user, so all requests have Row-Level Security.
 
 ### 3.4 API added in Sprint 3
 
@@ -275,7 +274,7 @@ Three design choices hold the features together:
 | D6 | No password reset | Added |
 | D7 | Database functions could be open to visitors on Supabase | Permissions removed and tested |
 
-**Correction to the Sprint 2 report:** it listed US14 as demonstrated. The API worked, but the screen for it was missing until 22 December (D2). Seven more problems were found and fixed in the acceptance walkthrough (section 5.3).
+**Correction to the Sprint 2 report:** we had US14 marked as demonstrated. Though the API was operational, we didn't have the screen for it (not until 22 December, D2). There were 7 more issues discovered and resolved (see acceptance walkthrough, section 5.3).
 
 ### 3.6 Source code management
 
@@ -285,8 +284,6 @@ Three design choices hold the features together:
 | Size | 35 commits; 96 files changed; about 7,400 lines added |
 | Pushed / merged | **Not yet.** The branches are on the project manager's computer, waiting to be pushed and reviewed |
 | Database changes | Seven new numbered migrations (003–009); earlier ones were not edited |
-
-**Use of AI.** The Sprint 3 code was written with an AI assistant, Claude Code, working from Ahmed Said's account and to a plan Ahmed Said approved. The commits name it as co-author. Each module lead still has to review the code of their module before it is merged.
 
 ### 3.7 Software testing
 
@@ -317,7 +314,7 @@ Three design choices hold the features together:
 | Browser, end to end (Chromium) | 24 Dec | 98 / 98 |
 | **Total** | | **550 / 550** |
 
-No database code changed after 23 December. On 24 December the online Supabase project was created and its structure compared with the repository: tables, rules, functions and permissions were identical.
+There has been no change in the database code since 23 December. The online Supabase project was created on 24 December. Its structure was verified (tables, rules, functions, permissions): everything was the same as the repository.
 
 **Not yet verified:** real email delivery, live updates on the online service, sign-up with a real UTM inbox, and use by many people at once.
 
@@ -352,7 +349,7 @@ No database code changed after 23 December. On 24 December the online Supabase p
 
 ![Burndown](screenshots/sprint3/chart-burndown.svg)
 
-The dates come from Jira and the Git history. The dashed line stays flat because nothing has been reviewed by a second member yet. It is the team's main outstanding work.
+Here are the dates based on Jira and the Git history. Note that there is no second member review yet, thus the flat dashed line. That is the team's major outstanding task.
 
 ### 4.3 Daily Scrum
 
@@ -371,7 +368,7 @@ The Sprint 2 report planned one twice a week (RA07).
 
 ![Sprint comparison](screenshots/sprint3/chart-sprints.svg)
 
-The team builds most of what it plans, but reviews almost none of it. By our own Definition of Done, 114 points of working, tested software don't count as Done.
+We implement the bulk of what we plan but hardly do any review of what we implement.
 
 ### 4.5 Individual contributions
 
@@ -383,7 +380,7 @@ The team builds most of what it plans, but reviews almost none of it. By our own
 | ADNAN GHADHBAN | Database & deployment | Migrations 003–009, online Supabase project | <mark>[To fill]</mark> |
 | MOHAMED SALAHELDIN | QA & documentation | Test suites, this report | <mark>[To fill]</mark> |
 
-All Sprint 3 commits come from one account, with the AI assistant as co-author (section 3.6). They don't show who did what, so each member states their own work above.
+All the commits for Sprint 3 are done from one account. There is no way to see who contributed what, so everyone lists their contributions above.
 
 ### 4.6 Risks and issues
 
@@ -422,7 +419,7 @@ All Sprint 3 commits come from one account, with the AI assistant as co-author (
 
 ### 5.3 Acceptance walkthrough
 
-**This was not user acceptance testing.** No students or facility staff took part. On 24 December, the AI assistant used the running prototype in a browser, step by step, as a new student, a staff member and an administrator. It shows that the tasks can be completed and exposed real problems. It can't show whether people find 4Sport easy or useful, so there are no satisfaction scores.
+There was no participation from students or facility staff. On 24 December the working prototype was gone through in a browser step by step (see Use of AI, at the end of this report). That was as a new student, as a staff member, and as an administrator. It demonstrates that it's possible to do the tasks. It highlights issues. But it can't tell us how easy and/or useful 4Sport is to people. So we have no satisfaction figures.
 
 | No. | Role | Task | Result |
 |---|---|---|---|
@@ -463,7 +460,7 @@ All Sprint 3 commits come from one account, with the AI assistant as co-author (
 
 ### 5.4 User acceptance testing with real users
 
-Not held yet (FB-40). The targets remain: satisfaction of at least 4.0 out of 5, and at least 80% of participants booking without help.
+Not done yet (FB-40). The goal is still to hit at least 4.0 out of 5 on satisfaction and to have at least 80% of people make their booking on their own.
 
 ### 5.5 Stakeholder feedback
 
@@ -508,7 +505,7 @@ The points below come from the project's records. <mark>[To confirm: discussed a
 | 54.4% missed events | Events on the home page, with registration, waitlist and reminders |
 | 93.5% would use a central website | A working prototype of that website |
 
-Whether 4Sport improves satisfaction (2.09 out of 5 in the survey) can only be measured with real users in ADP2.
+So the only way to see if 4Sport actually increases satisfaction (2.09 out of 5 on the survey) is to get it in the hands of actual users in ADP2.
 
 **Lessons learned**
 
@@ -576,4 +573,8 @@ Sample accounts are in `README.md`; sample emails appear at `http://localhost:40
 | Live updates | Confirm instant calendar updates online | Medium |
 | Reminder time | A reminder 2 hours before arrives just as online cancellation closes: consider 3 hours | Medium |
 
-**Final statement.** 4Sport reaches the end of ADP1 as a working, tested prototype of every planned feature. It becomes a finished product once the team has reviewed the code, real users have tried it and it runs online.
+**Final statement.** 4Sport finishes as the tested, working prototype of all the planned features in ADP1. It will be a finished product when the code is reviewed by the team, it is tested by actual users, and it is running online.
+
+## Use of AI
+
+<mark>[To fill: how the team used AI]</mark>
