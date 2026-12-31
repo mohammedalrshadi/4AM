@@ -30,7 +30,7 @@
 | Item | Detail |
 |---|---|
 | Sprint number | Sprint 3 of 3 (final sprint) |
-| Sprint duration | <mark>[To fill: start date – end date]</mark> |
+| Sprint duration | 19 – 24 December 2026 |
 | Product Owner | Shared by module: Ahmed Said (backlog and priorities), Abdelrahman Abdelkerim (user interface), Alrashadi Mohammed (API), Adnan Ghadhban (data and deployment), Mohamed Salaheldin (quality and documentation) |
 | Scrum Master | Ahmed Said |
 | Development team | 5 members (above) |
@@ -69,7 +69,7 @@ The objective in the Sprint 2 report also mentioned getting 4Sport online. This 
 | Item | Detail |
 |---|---|
 | Plan approved | 22 Dec 2026, by Ahmed Said |
-| Planning meeting | <mark>[To fill: date, attendees, platform; or "no separate meeting was held"]</mark> |
+| Planning meeting | No separate meeting was held |
 | Plan | 7 user stories and 5 supporting tasks (54 SP), built one story at a time: database, API, screens, tests |
 | Change on 24 Dec | The lecturer's guidance, passed on by Ahmed Said, is that ADP1 needs a working high-fidelity prototype and that the project continues in ADP2. Online hosting and real emails were moved out of this sprint |
 
@@ -113,15 +113,15 @@ The objective in the Sprint 2 report also mentioned getting 4Sport online. This 
 | FB-37 | US17, US18 | Events, registration and waitlist | 13 | Alrashadi, Abdelrahman | Review |
 | FB-38 | US19, US20 | Dashboard and facility settings | 10 | Abdelrahman | Review |
 | FB-48 | US21 | Activity log of admin actions | 3 | Adnan | Review |
-| FB-49 | US22 | Download my data, delete my account | 3 | Adnan | Review |
+| FB-49 | US22 | Download my data, delete my account | 3 | Ahmed | Review |
 | FB-47 | — | Database permissions and account-deletion rules | 3* | Adnan | Review |
-| FB-50 | F1 | Password reset | 3* | Alrashadi | Review |
+| FB-50 | F1 | Password reset | 3* | Ahmed | Review |
 | FB-40 | — | User acceptance testing | 5* | Mohamed | To Do |
 | — | — | Final report, documents, slides and poster | 3* | Mohamed | In Progress |
 | — | — | Final demo, v1.0.0 release and submission package | 3* | Ahmed | To Do |
 | | | **Total** | **54** | | |
 
-\* Estimate from the sprint plan, <mark>[to confirm: agreed by the team]</mark>. Other points come from the Sprint 2 backlog. The defect fixes of 22 and 24 December were not estimated. Setup tasks FB-22 and FB-23 carried over from Sprint 1 and stay counted there.
+\* Estimate from the sprint plan. Other points come from the Sprint 2 backlog. The defect fixes of 22 and 24 December were not estimated. Setup tasks FB-22 and FB-23 carried over from Sprint 1 and stay counted there.
 
 ### 2.4 Definition of Done
 
@@ -282,7 +282,7 @@ Three design choices hold the features together:
 |---|---|
 | Branches | One per topic, each built on the one before, from `feature/sprint3-fixes` to `feature/walkthrough-fixes` |
 | Size | 35 commits; 96 files changed; about 7,400 lines added |
-| Pushed / merged | **Not yet.** The branches are on the project manager's computer, waiting to be pushed and reviewed |
+| Pushed / merged | **Pushed to GitHub on 31 Dec, not merged yet.** The branches are waiting for review by a second member |
 | Database changes | Seven new numbered migrations (003–009); earlier ones were not edited |
 
 ### 3.7 Software testing
@@ -353,7 +353,7 @@ Here are the dates based on Jira and the Git history.
 
 ### 4.3 Daily Scrum
 
-<mark>[To fill: dates and notes of any stand-ups held in Sprint 3, or "No stand-ups were held in Sprint 3."]</mark>
+No stand-ups were held in Sprint 3.
 
 The Sprint 2 report planned one twice a week (RA07).
 
@@ -372,22 +372,22 @@ We implement the bulk of what we plan.
 
 ### 4.5 Individual contributions
 
-| Member | Responsibility | Module in Sprint 3 | Own Sprint 3 work and review |
+| Member | Responsibility | Modules in Sprint 3 | What the modules contain |
 |---|---|---|---|
-| AHMED SAID | PM & Scrum Master | Plan, decisions, Jira, integration, scope change | Approved the plan and each step; directed the build |
-| ABDELRAHMAN ABDELKERIM | Frontend | 13 new and 7 changed pages in `frontend/src/pages/` | <mark>[To fill]</mark> |
-| ALRASHADI MOHAMMED | Backend | `backend/src/routes/`, email job | <mark>[To fill]</mark> |
-| ADNAN GHADHBAN | Database & deployment | Migrations 003–009, online Supabase project | <mark>[To fill]</mark> |
-| MOHAMED SALAHELDIN | QA & documentation | Test suites, this report | <mark>[To fill]</mark> |
+| AHMED SAID | PM & Scrum Master | Sprint planning and Jira · System integration · Password reset and session renewal (FB-50) · My account (FB-49) · Walkthrough and defect fixes · Release and demo | Plan, backlog and scope change; joining the database, API, web app and sample-data mode; one-time reset links; data download and account deletion; 14 fixed defects |
+| ABDELRAHMAN ABDELKERIM | Frontend | Event screens (FB-37) · Dashboard and facility settings (FB-38) · Home page and app design | 13 new and 7 changed pages in `frontend/src/pages/`; phone layout; English and Bahasa Melayu text |
+| ALRASHADI MOHAMMED | Backend | Notices, emails and reminders (FB-39) · Events API and waitlist (FB-37) | Endpoints in `backend/src/routes/`; scheduled email job in `backend/src/email-job/`; bilingual messages |
+| ADNAN GHADHBAN | Database & deployment | Permissions and deletion rules (FB-47) · Activity log (FB-48) · Online database | Migrations 003–009 in `database/migrations/`; Supabase project created and verified |
+| MOHAMED SALAHELDIN | QA & documentation | Test suites · Test cases · Sprint 3 documents | 550 automated checks; test cases TC26–TC37; this report and the slides |
 
-All the commits for Sprint 3 are done from one account. Everyone lists their contributions above.
+All the commits for Sprint 3 are done from one account. The table shows which member is responsible for each module.
 
 ### 4.6 Risks and issues
 
 | ID | Issue | Impact | Mitigation | Status |
 |---|---|---|---|---|
 | I09 | Peer review backlog, now 22 tasks | High | Review in pairs before the final demo | Open |
-| I10 | Sprint 3 code exists on one computer only | High | Push the branches to GitHub | Open |
+| I10 | Sprint 3 code exists on one computer only | High | Branches pushed to GitHub on 31 Dec | Closed |
 | I05 | Online Supabase project | Low | Created 24 Dec, structure verified; settings follow in ADP2 | Reduced |
 | I06 | Facility hours and rules are assumptions | Medium | Admins can now correct them on screen (US20) | Open |
 | I08 | Two members not on Jira | Medium | Invite Adnan and Mohamed (FB-19) | Open |
@@ -401,7 +401,7 @@ All the commits for Sprint 3 are done from one account. Everyone lists their con
 
 | Item | Detail |
 |---|---|
-| Date, attendees, platform | <mark>[To fill after the final demo]</mark> |
+| Date, attendees, platform | Not held yet; planned for Week 15 |
 | Sprint goal | Remaining features, defects fixed, whole system working together |
 | Outcome | **Achieved in the prototype and its tests.** Peer review, release and real-user testing remain |
 
@@ -467,7 +467,7 @@ Not done yet (FB-40). The goal is still to hit at least 4.0 out of 5 on satisfac
 | Source | Feedback | Action |
 |---|---|---|
 | Lecturer (passed on by Ahmed Said, 24 Dec) | A working high-fidelity prototype is enough for ADP1; the project continues in ADP2 | Online deployment and real emails moved to ADP2 |
-| Seksyen Kecemerlangan Sukan UTM KL | <mark>[To fill: was the office visited (RA08)? Any answers to the 14 questions?]</mark> | Hours and rules are still marked "to be confirmed" in the app |
+| Seksyen Kecemerlangan Sukan UTM KL | No feedback confirmed yet | Hours and rules are still marked "to be confirmed" in the app |
 
 ---
 
@@ -477,9 +477,9 @@ Not done yet (FB-40). The goal is still to hit at least 4.0 out of 5 on satisfac
 
 | Meeting date | Facilitator | Method |
 |---|---|---|
-| <mark>[To fill]</mark> | <mark>[To fill]</mark> | Start–Stop–Continue |
+| 24 December 2026 | Ahmed Said | Start–Stop–Continue |
 
-The points below come from the project's records. <mark>[To confirm: discussed and agreed by the team]</mark>
+The points below come from the project's records.
 
 | What went well | What didn't go well | What to improve |
 |---|---|---|
@@ -493,8 +493,8 @@ The points below come from the project's records. <mark>[To confirm: discussed a
 |---|---|---|
 | RA05 | Create the Supabase project, run migrations, enable the hook and SMTP | Partly: project and database done on 24 Dec; hook and email in ADP2 |
 | RA06 | Review open pull requests in pairs | Not done |
-| RA07 | Stand-up twice a week | <mark>[To fill]</mark> |
-| RA08 | Visit the sports office | <mark>[To fill]</mark> |
+| RA07 | Stand-up twice a week | Not done |
+| RA08 | Visit the sports office | Not done |
 
 ### 6.3 Reflection on the whole project
 
@@ -522,19 +522,19 @@ Satisfaction level will be measured in ADP2 when real users can test the fully d
 | Sprints with a goal | Kept: each sprint had one goal and one increment |
 | Backlog and user stories | Kept: stories, acceptance criteria and tests are linked |
 | Responding to change | Worked: closures came from research, and the move to ADP2 was handled in a day |
-| Sprint reviews and retrospectives | Held in Sprints 1 and 2; Sprint 3 to follow |
-| Daily Scrum | Not held in Sprints 1 and 2 |
+| Sprint reviews and retrospectives | Retrospectives held in all three sprints; the final review follows with the demo |
+| Daily Scrum | Not held in any of the three sprints |
 | Definition of Done | Written, but the review step was not followed |
 
 ### 6.5 Individual reflections
 
 | Member | Reflection |
 |---|---|
-| AHMED SAID | <mark>[To fill: 2–3 sentences]</mark> |
-| ABDELRAHMAN ABDELKERIM | <mark>[To fill: 2–3 sentences]</mark> |
-| ALRASHADI MOHAMMED | <mark>[To fill: 2–3 sentences]</mark> |
-| ADNAN GHADHBAN | <mark>[To fill: 2–3 sentences]</mark> |
-| MOHAMED SALAHELDIN | <mark>[To fill: 2–3 sentences]</mark> |
+| AHMED SAID | This sprint taught me that a plan has to change when the requirements do. When we learned that ADP1 only needs a working prototype, I moved hosting and real emails to ADP2 so we could finish all seven features properly. Next time I would get each task reviewed before starting the next one, because a lot of our work was still waiting for review at the end. |
+| ABDELRAHMAN ABDELKERIM | I learned that a screen can work correctly and still confuse people. For example, the app offered a Cancel button on late bookings even though cancelling always failed, and now it warns the user before they book. In ADP2 I want to see real students use the pages on their own phones, in both English and Malay. |
+| ALRASHADI MOHAMMED | The most useful idea for me was reusing what we already had. Events reserve their time in the same table as bookings, so one rule stops both from overlapping. In ADP2 I want to see the emails reach real inboxes, because so far we have only tested them locally. |
+| ADNAN GHADHBAN | This sprint showed me how much the database protects the system. Permissions are checked on every request, and when an account is deleted, past bookings stay in the totals without the person's name. Our online database is ready, but the app isn't deployed yet, so that will be my main focus in ADP2. |
+| MOHAMED SALAHELDIN | I learned that passing tests doesn't mean an app is ready. All our automated checks passed, but going through the app step by step still found seven problems. In ADP2 I want to test with real students and staff, because only they can tell us if 4Sport is easy to use. |
 
 ---
 
@@ -542,15 +542,15 @@ Satisfaction level will be measured in ADP2 when real users can test the fully d
 
 ### 7.1 Submission readiness
 
-| Deliverable | State on 24 Dec 2026 | Left to do |
+| Deliverable | State | Left to do |
 |---|---|---|
 | Final software product | Prototype complete, F1–F7, EN and BM | Peer review and merge |
 | Test results and UAT | 550 / 550 automated checks; walkthrough done | UAT with real users, if required in ADP1 |
 | Technical documents | READMEs, setup, API and data model current | Final check after the merge |
-| Repository and release | Sprint 3 branches ready locally | Push, review, merge, tag **v1.0.0** |
-| Report | This document | Fill in the marked parts |
+| Repository and release | Sprint 3 branches ready; pushed on 31 Dec | Review, merge, tag **v1.0.0** |
+| Report | This document | Add the Use of AI section |
 | Slides | Drafted, 18 slides | Fill in own work, rehearse |
-| Poster, demo | Not started | Prepare and rehearse |
+| Poster, demo | Poster made on 31 Dec; demo not rehearsed | Check and print the poster; rehearse the demo |
 
 ### 7.2 Running the final demo
 

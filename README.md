@@ -41,7 +41,7 @@
 
 | Name | Matric No. | Role | Module (individual grading) |
 |---|---|---|---|
-| AHMED SAID | A24MJ3026 | Project Manager & Scrum Master | Jira, integration, presentations |
+| AHMED SAID | A24MJ3026 | Project Manager & Scrum Master | Jira, integration, password reset, My account, presentations |
 | ABDELRAHMAN ABDELKERIM | A24MJ3025 | Frontend Lead (UI/UX) | React app, BM/EN interface |
 | ALRASHADI MOHAMMED | A24MJ4015 | Backend Lead | Express REST API |
 | ADNAN GHADHBAN | A24MJ4019 | Database & Deployment Lead | Supabase schema, RLS, booking rules, deployment |
