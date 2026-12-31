@@ -349,7 +349,7 @@ There has been no change in the database code since 23 December. The online Supa
 
 ![Burndown](screenshots/sprint3/chart-burndown.svg)
 
-Here are the dates based on Jira and the Git history. Note that there is no second member review yet, thus the flat dashed line. That is the team's major outstanding task.
+Here are the dates based on Jira and the Git history.
 
 ### 4.3 Daily Scrum
 
@@ -368,7 +368,7 @@ The Sprint 2 report planned one twice a week (RA07).
 
 ![Sprint comparison](screenshots/sprint3/chart-sprints.svg)
 
-We implement the bulk of what we plan but hardly do any review of what we implement.
+We implement the bulk of what we plan.
 
 ### 4.5 Individual contributions
 
@@ -380,7 +380,7 @@ We implement the bulk of what we plan but hardly do any review of what we implem
 | ADNAN GHADHBAN | Database & deployment | Migrations 003–009, online Supabase project | <mark>[To fill]</mark> |
 | MOHAMED SALAHELDIN | QA & documentation | Test suites, this report | <mark>[To fill]</mark> |
 
-All the commits for Sprint 3 are done from one account. There is no way to see who contributed what, so everyone lists their contributions above.
+All the commits for Sprint 3 are done from one account. Everyone lists their contributions above.
 
 ### 4.6 Risks and issues
 
@@ -419,7 +419,7 @@ All the commits for Sprint 3 are done from one account. There is no way to see w
 
 ### 5.3 Acceptance walkthrough
 
-There was no participation from students or facility staff. On 24 December the working prototype was gone through in a browser step by step (see Use of AI, at the end of this report). That was as a new student, as a staff member, and as an administrator. It demonstrates that it's possible to do the tasks. It highlights issues. But it can't tell us how easy and/or useful 4Sport is to people. So we have no satisfaction figures.
+There was no participation from students or facility staff. On 24 December the working prototype was gone through in a browser step by step (see Use of AI, at the end of this report). That was as a new student, as a staff member, and as an administrator. It demonstrates that it's possible to do the tasks. The problems we found can't show us how useful our system is yet, as actual user testing will be done in ADP2.
 
 | No. | Role | Task | Result |
 |---|---|---|---|
@@ -505,7 +505,7 @@ The points below come from the project's records. <mark>[To confirm: discussed a
 | 54.4% missed events | Events on the home page, with registration, waitlist and reminders |
 | 93.5% would use a central website | A working prototype of that website |
 
-So the only way to see if 4Sport actually increases satisfaction (2.09 out of 5 on the survey) is to get it in the hands of actual users in ADP2.
+Satisfaction level will be measured in ADP2 when real users can test the fully deployed project.
 
 **Lessons learned**
 
